@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 4. Лайки</title>
+<meta name="claude:search" content="Сторінка уроку Flask для школярів: лайки в навчальній соцмережі. Таблиця-зв'язка likes, підзапит COUNT, перемикач INSERT/DELETE, маршрут POST, EXISTS і якорі.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: дружній старший товариш, коротко, без сюсюкання (13+)
+   IDEA: аркуш наліпок: картки й кнопки як вирізані наліпки з твердою тінню
+   PICTURE: живе вікно браузера з майбутньою соцмережею + робот-помічник
+   COLOUR and TYPE: білий/графіт, жовтий #FFE45C, синій #3B5BFF, рожевий підказки, м'ятний готово, червоний помилка; Unbounded + Onest
+   LAYOUT: обкладинка, ідея, місії (список + одна відкрита), помилки, тест і домашка під замком */
+:root{color-scheme:light dark;
+--bg:light-dark(#FAFAFD,#262836);--sf:light-dark(#FFFFFF,#323445);--sf2:light-dark(#F1F2F8,#2B2D3D);
+--ln:light-dark(#16162A,#D6D8EA);--shd:light-dark(#16162A,#14151E);--ink:light-dark(#16162A,#F5F5FB);--sub:light-dark(#4A4A66,#C9CBDF);
+--blue:light-dark(#3B5BFF,#8098FF);--onb:light-dark(#FFFFFF,#14151E);--hero:light-dark(#FFE45C,#2F3350);--heroink:light-dark(#16162A,#F5F5FB);
+--yel:#FFE45C;--pink:#FF8AD8;--mint:#6FE3B5;--red:#FF5A5F;--k:#16162A;--code:light-dark(#EEF0FA,#24263A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--e-out:cubic-bezier(.16,1,.3,1);--e-spring:cubic-bezier(.34,1.56,.64,1);--t-s:150ms;--t-m:400ms;--t-l:600ms}
+@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.6) translateY(16px)}100%{opacity:1;transform:none}}
+@keyframes drop{0%{opacity:0;transform:translateY(-60px) rotate(-8deg)}100%{opacity:1;transform:none}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Onest,system-ui,sans-serif;overflow-x:clip;transition:background .3s,color .3s}
+h1,h2,h3{font-family:Unbounded,Onest,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,3.2vw,34px)}h3{font-size:20px}
+p{margin:0}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.9em}
+code{background:var(--code);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.lead{color:var(--sub);font-size:17px;max-width:62ch;margin-top:12px}
+.btn{font:600 15px Onest,sans-serif;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:2px solid var(--ln);border-radius:12px;background:var(--sf);color:var(--ink);box-shadow:3px 3px 0 var(--shd);cursor:pointer;text-decoration:none;transition:transform var(--t-s) var(--e-out),box-shadow var(--t-s) var(--e-out)}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--shd)}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--shd)}
+.btn:focus-visible,.rail button:focus-visible,.opt:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.btn.pri{background:var(--blue);color:var(--onb)}.btn.hint{background:var(--pink);color:var(--k)}.btn.ghost{box-shadow:none;border-color:transparent;background:transparent}
+.pill{display:inline-block;font-size:13px;font-weight:600;background:var(--yel);color:var(--k);border:2px solid var(--ln);border-radius:99px;padding:2px 12px}
+.card{background:var(--sf);border:2px solid var(--ln);border-radius:18px;box-shadow:5px 5px 0 var(--shd)}
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--ln)}
+.top .wrap{display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:8px;font:700 16px Unbounded,sans-serif;color:var(--ink);text-decoration:none;flex:none}
+.nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.nav a{flex:none;color:var(--sub);text-decoration:none;font-weight:500;font-size:15px;padding:8px 10px;border-radius:10px}
+.nav a:hover{background:var(--sf2);color:var(--ink)}
+.prog{display:flex;align-items:center;gap:8px;flex:none;font-size:14px;font-weight:600}
+.prog i{display:block;width:18px;height:8px;border-radius:5px;border:1.5px solid var(--ln)}.prog i.on{background:var(--mint)}
+.sbar{position:absolute;left:0;right:0;bottom:-2px;height:4px;background:var(--blue);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+.tg{min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap;flex:none}
+/* hero */
+.hero{background:var(--hero);color:var(--heroink);border-bottom:2px solid var(--ln)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(34px,5vw,54px);margin-top:16px}
+.hero .lead{color:inherit;opacity:.85}
+.hero .acts{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:26px}
+.meta{font-size:15px;font-weight:500}
+.stage{position:relative;padding:0 0 28px 0}
+.bro{overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:2px solid var(--ln);background:var(--sf2)}
+.bar .d{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ln)}
+.url{flex:1;font-family:"JetBrains Mono",monospace;font-size:13px;background:var(--sf);border:1.5px solid var(--ln);border-radius:8px;padding:5px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.url b{color:var(--blue)}
+.site{min-height:330px;color:var(--ink)}
+.snav{display:flex;gap:14px;align-items:center;padding:10px 16px;background:#16162A;color:#fff;font-size:14px}
+.snav span{opacity:.7;cursor:pointer}.snav span.on{opacity:1;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.spage{padding:16px}
+.ppl{display:grid;gap:10px}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1.5px solid var(--ln);border-radius:12px;cursor:pointer;background:var(--sf)}
+.prow:hover{background:var(--sf2)}
+.av{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;font:700 15px Unbounded,sans-serif;color:var(--k)}
+.av.big{width:72px;height:72px;font-size:24px}
+.lnk{color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mut{color:var(--sub);font-size:14px}
+.ptop{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.post{border:1.5px solid var(--ln);border-radius:12px;padding:10px 12px;margin-top:8px}
+.post b{display:block}
+.edit{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:8px;background:var(--mint);color:var(--k);border:1.5px solid var(--ln);margin-left:auto}
+.mascot{position:absolute;right:-22px;bottom:-44px;width:clamp(120px,15vw,170px);pointer-events:none}
+.tip{position:absolute;left:12px;bottom:-14px;font-size:13px;font-weight:600;background:var(--sf);border:2px solid var(--ln);border-radius:10px;padding:4px 10px;box-shadow:2px 2px 0 var(--shd)}
+/* idea */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.idea{padding:22px}
+.idea .ic{width:44px;height:44px;border-radius:12px;border:2px solid var(--ln);display:grid;place-items:center;margin-bottom:14px}
+.idea h3{font-size:18px;margin-bottom:8px}
+.idea p{color:var(--sub)}
+.map{margin-top:12px;display:grid;gap:6px;font-size:14px}
+.map div{display:flex;justify-content:space-between;gap:8px;border:1.5px dashed var(--ln);border-radius:8px;padding:4px 8px}
+/* missions */
+.mis{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;margin-top:28px;align-items:start}
+.rail{display:grid;gap:8px;position:sticky;top:84px}
+.rail button{display:flex;align-items:center;gap:10px;text-align:left;font:500 15px Onest,sans-serif;color:var(--ink);background:var(--sf);border:2px solid var(--ln);border-radius:12px;padding:10px 12px;min-height:48px;cursor:pointer}
+.rail button.cur{background:var(--blue);color:var(--onb);box-shadow:3px 3px 0 var(--shd)}
+.rail .st{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-size:12px;font-weight:700}
+.rail button.ok .st{background:var(--mint);color:var(--k);border-color:var(--ln)}
+.rail button.lk{border-style:dashed;color:var(--sub);background:transparent}
+.rail button.lk.cur{background:var(--sf);color:var(--ink);box-shadow:none;border-style:solid}
+.locked{display:flex;gap:20px;align-items:center;margin-top:16px;padding:20px;border:2px dashed var(--ln);border-radius:16px}
+.locked .bot{flex:none;width:110px}
+.locked h3{margin:0 0 6px}
+@media (max-width:600px){.locked{flex-direction:column;align-items:flex-start}.locked .bot{width:90px}}
+.mc{padding:clamp(20px,3vw,32px)}
+.mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mc h3{font-size:clamp(22px,2.6vw,28px);margin:12px 0 8px}
+.goal{font-size:17px}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.file{font-family:"JetBrains Mono",monospace;font-size:13px;border:1.5px solid var(--ln);border-radius:8px;padding:3px 10px;background:var(--sf2)}
+.steps{margin:18px 0 0;padding-left:22px;display:grid;gap:8px}
+.check{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--sf2);border:1.5px dashed var(--ln);font-size:15px}
+.hbox{display:none;gap:12px;align-items:flex-end;margin-top:18px}
+.hbox.on{display:flex}
+.hbox .bot{flex:none;width:86px}
+.bub{background:var(--pink);color:var(--k);border:2px solid var(--ln);border-radius:16px 16px 16px 4px;padding:12px 14px;box-shadow:3px 3px 0 var(--shd);display:grid;gap:8px}
+.bub code,.opt.right code,.opt.wrong code,.done-note code,.snodes li.on code,.ach code,.star code,.res .v code{background:rgba(255,255,255,.6);color:var(--k)}
+.acts2{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+.done-note{display:none;align-items:center;gap:12px;margin-top:18px;padding:10px 14px;border-radius:14px;background:var(--mint);color:var(--k);border:2px solid var(--ln);font-weight:600}
+.done-note.on{display:flex}.done-note .bot{width:64px;flex:none}
+/* «Нове» і «Готове оформлення» */
+.learn{margin-top:18px;border:2px solid var(--ln);border-radius:16px;background:light-dark(#FFF8D2,#30324A);box-shadow:4px 4px 0 var(--shd)}
+.learn summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:700;font-size:17px}
+.learn summary::-webkit-details-marker{display:none}
+.learn summary::after{content:"";margin-left:auto;width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);transition:transform var(--t-m)}
+.learn[open] summary::after{transform:rotate(-135deg)}
+.ltag{background:var(--yel);color:var(--k);border:2px solid var(--ln);border-radius:999px;padding:1px 10px;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.lbody{padding:0 16px 16px;display:grid;gap:10px}
+.lbody p{margin:0}
+.cb{margin:6px 0 0;padding:10px 14px;border:1.5px solid var(--ln);border-radius:10px;background:var(--code);overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:14px;line-height:1.55}
+.cb code{background:none;padding:0;border-radius:0;white-space:pre;overflow-wrap:normal;color:var(--ink)}
+.cb mark{background:var(--yel);color:var(--k);border-radius:4px;padding:0 3px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lcap{font-size:13px;font-weight:700;color:var(--sub)}
+.lsteps{margin:0;padding-left:22px;display:grid;gap:10px}
+.out{color:var(--sub)}
+.demo{display:grid;gap:8px;padding:12px;border:1.5px dashed var(--ln);border-radius:10px;background:#fff}
+.demo div{background:#cff4fc;border:1px solid #9eeaf9;color:#055160;border-radius:8px;padding:10px 14px;font-size:15px}
+.sty{margin-top:18px;border:2px solid var(--ln);border-radius:16px;background:var(--sf);padding:14px 16px;display:grid;gap:14px}
+.styh{display:grid;gap:4px}.styh span{color:var(--sub);font-size:15px}
+.styh mark{background:var(--yel);color:var(--k);border-radius:4px;padding:0 3px;font-family:"JetBrains Mono",monospace;font-size:13px}
+.sbhd{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}
+.snote{margin:8px 0 0;font-size:14px;color:var(--sub)}
+@media (max-width:600px){.cmp{grid-template-columns:minmax(0,1fr)}.sbhd{flex-wrap:wrap}}
+/* errors */
+.errs{display:grid;gap:12px;margin-top:24px}
+.err{background:var(--sf);border:2px solid var(--ln);border-radius:14px}
+.err summary{cursor:pointer;list-style:none;display:flex;gap:12px;align-items:center;padding:14px 16px;font-weight:600;min-height:52px}
+.err summary::-webkit-details-marker{display:none}
+.err summary::before{content:"+";flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--ln);display:grid;place-items:center;font-weight:700;background:var(--red);color:var(--k)}
+.err[open] summary::before{content:"−"}
+.err .fix{padding:0 16px 16px 54px;color:var(--sub);display:grid;gap:6px}
+.err .fix b{color:var(--ink)}
+.ehead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
+.ehead .bot{width:120px}
+/* locked */
+.lock{position:relative}
+.lock .inner{transition:filter .4s,opacity .4s}
+.lock.closed .inner{filter:blur(3px) grayscale(.6);opacity:.45;pointer-events:none;user-select:none}
+.lockmsg{display:none;position:absolute;inset:0;place-items:start center;z-index:2;padding:clamp(80px,12vw,140px) 16px 16px}
+.lock.closed .lockmsg{display:grid}
+.lockcard{padding:20px 24px;text-align:center;max-width:420px;display:grid;gap:8px;justify-items:center}
+.lockcard .ic{width:52px;height:52px;border-radius:14px;border:2px solid var(--ln);display:grid;place-items:center;background:var(--yel);color:var(--k)}
+/* карта «вже вміє» */
+.smap{padding:16px 18px;margin:22px 0 6px;box-shadow:none}
+.smaph{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:12px}
+.smaph b{font:700 16px Unbounded,sans-serif}
+.smaph span{color:var(--sub);font-size:14px}
+.snodes{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.snodes li{display:flex;align-items:center;gap:7px;border:2px solid var(--ln);border-radius:999px;padding:4px 12px 4px 5px;font-size:14px;font-weight:600;background:var(--sf);color:var(--ink)}
+.snodes .st{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;font-size:11px;font-weight:800}
+.snodes li.on{background:var(--mint);color:var(--k);border-color:var(--k)}
+.snodes li.on .st{background:#fff;color:var(--k);border-color:var(--k)}
+.snodes li.nx{border-color:var(--blue);box-shadow:3px 3px 0 var(--blue)}
+.snodes li.nx .st{border-color:var(--blue);color:var(--blue)}
+.snodes li.off{border-style:dashed;color:var(--sub);background:transparent}
+.snodes li.sec.off{border-color:var(--pink)}
+.snodes li.sec.on{background:var(--pink)}
+.snodes small{font-weight:500;opacity:.75;font-size:11px}
+.snodes li.lit{animation:pop .5s var(--e-spring)}
+/* секретний апгрейд */
+.upg{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;margin-top:24px;align-items:start}
+.upprev{padding:18px;display:grid;gap:12px}
+.upprev .cap{font-size:13px;color:var(--sub);margin:0}
+.uprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.uprow b{font-size:15px}
+.uprow .mut{font-size:13px}
+.upseg{display:flex;gap:6px;flex-wrap:wrap}
+.upseg button{font:600 13px Onest,sans-serif;color:var(--ink);background:var(--sf);border:2px solid var(--ln);border-radius:999px;padding:4px 12px;cursor:pointer}
+.upseg button.on{background:var(--yel);color:var(--k)}
+.uprof{display:flex;gap:14px;align-items:center;border:2px solid var(--ln);border-radius:14px;padding:14px;background:var(--sf2)}
+.upn{font:700 22px Unbounded,sans-serif;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.upleft{font-size:13px;margin:6px 0 0;color:var(--sub)}
+.bsb{display:inline-block;font:700 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:6px;color:#fff;background:#6c757d;transition:background var(--t-m)}
+.bsb.g{background:#198754}.bsb.w{background:#ffc107;color:#000}.bsb.s{background:#6c757d}
+.bsk{margin-top:16px;border:2px solid var(--ln);border-radius:14px;padding:12px 14px;display:grid;gap:8px;font-size:14px}
+.bskrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bskrow .bsb{min-width:72px;text-align:center}
+/* картка досягнень */
+.cname{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px;font-size:14px;font-weight:600}
+.cname input{font:600 15px Onest,sans-serif;color:var(--ink);background:var(--sf2);border:2px solid var(--ln);border-radius:10px;padding:8px 12px;min-width:0;width:220px}
+.cname input:focus{outline:3px solid var(--blue);outline-offset:2px}
+.ach{position:relative;margin-top:14px;border:2px solid var(--k);border-radius:20px;box-shadow:6px 6px 0 var(--shd);background:var(--yel);color:var(--k);padding:22px 24px;overflow:hidden;max-width:580px}
+.ach .pill{background:#fff}
+.ach .bot{position:absolute;right:-6px;top:-4px;width:96px}
+.achname{font:700 clamp(24px,4vw,32px)/1.1 Unbounded,sans-serif;margin:14px 0 4px;padding-right:84px;overflow-wrap:anywhere}
+.achtitle{margin:0;font-weight:600;padding-right:84px}
+.achstats{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.achstats div{background:#fff;border:2px solid var(--k);border-radius:12px;padding:6px 12px}
+.achstats b{display:block;font:700 18px Unbounded,sans-serif}
+.achstats span{font-size:12px}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.badge{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--k);border-radius:12px;padding:6px 8px;font-size:12px;font-weight:600;line-height:1.2}
+.badge .g{flex:none;width:32px;height:32px;border-radius:8px;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 11px "JetBrains Mono",monospace}
+.badge.off{background:transparent;border-style:dashed;opacity:.55}
+.badge.off .g{background:transparent;color:var(--k);border:2px dashed var(--k)}
+.achfoot{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:12px;font-weight:600}
+@media (max-width:900px){.upg{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.snodes{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}.snodes li{flex:none}.badges{grid-template-columns:repeat(2,minmax(0,1fr))}.ach{padding:18px}.ach .bot{width:76px}.achname,.achtitle{padding-right:64px}}
+@media (prefers-reduced-motion:reduce){.snodes li.lit{animation:none}}
+/* test */
+.tcard{max-width:760px}
+.ttop{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:14px;font-weight:600;color:var(--sub)}
+.tbar{flex:1;height:10px;border:2px solid var(--ln);border-radius:999px;overflow:hidden;background:var(--sf)}
+.tbar i{display:block;height:100%;background:var(--blue);transition:width var(--t-m) var(--e-out)}
+.tcard .opt:disabled{cursor:default}
+.tcard .opt.dim{opacity:.5}
+.tcard .fb{display:flex;gap:10px;align-items:flex-start;color:var(--ink)}
+.tcard .fb:empty{display:none}
+.tcard .fb .ic2{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--k)}
+.tcard .fb.ok .ic2{background:var(--mint)}.tcard .fb.no .ic2{background:var(--red)}
+.tcard .acts2{margin-top:16px}
+.tq{animation:up var(--t-m) var(--e-out)}
+.tres{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.tres .bot{width:110px}
+.tbig{font:700 clamp(40px,6vw,64px)/1 "Unbounded",Onest,sans-serif;margin:0}
+.tsub{margin:6px 0 0;color:var(--sub)}
+.tlist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.tlist li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}
+.tlist .btn{min-height:34px;padding:4px 12px;font-size:13px}
+.tmeta{font-size:13px;color:var(--sub);margin-top:12px}
+@media (max-width:600px){.tres{grid-template-columns:minmax(0,1fr)}.tres .bot{width:84px}}
+@media (prefers-reduced-motion:reduce){.tq{animation:none}.tbar i{transition:none}}
+
+/* quiz */
+.qs{display:grid;gap:18px;margin-top:24px}
+.q{padding:20px}
+.q p.qt{font-weight:600;font-size:17px;margin-bottom:12px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;font:500 15px Onest,sans-serif;color:var(--ink);background:var(--sf);border:2px solid var(--ln);border-radius:12px;padding:10px 14px;min-height:46px;cursor:pointer}
+.opt:hover{background:var(--sf2)}
+.opt.right{background:var(--mint);color:var(--k)}.opt.wrong{background:var(--red);color:var(--k)}
+.fb{margin-top:10px;font-size:15px;color:var(--sub);min-height:1px}
+.score{display:flex;align-items:center;gap:14px;margin-top:18px;font-weight:600}
+.score .bot{width:70px}
+/* homework */
+.hw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:24px}
+.hw .card{padding:22px;display:grid;gap:10px;align-content:start}
+.hw h3{font-size:18px}
+.star{background:var(--yel)!important;color:var(--k)}
+.star p,.star h3{color:var(--k)}
+.next{margin-top:36px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+footer{padding:28px max(5vw,16px);border-top:2px solid var(--ln);color:var(--sub);font-size:14px}
+/* motion: one load sequence, reveals once, answers to actions */
+.hero .pill{animation:up var(--t-m) var(--e-out) both}
+.hero h1{animation:up var(--t-l) var(--e-out) .08s both}
+.hero .lead{animation:up var(--t-l) var(--e-out) .18s both}
+.hero .acts{animation:up var(--t-l) var(--e-out) .28s both}
+.hero .bro{animation:pop .7s var(--e-spring) .35s both}
+.hero .tip{animation:up var(--t-m) var(--e-out) .9s both}
+.hero .mascot{animation:drop .8s var(--e-spring) .7s both}
+.js .rv .rvi{opacity:0;transform:translateY(24px);transition:opacity var(--t-l) var(--e-out),transform var(--t-l) var(--e-out);transition-delay:calc(var(--i,0)*70ms)}
+.js .rv .rvi.seen{opacity:1;transform:none}
+.mc.enter{animation:up var(--t-m) var(--e-out)}
+.done-note.on{animation:pop .5s var(--e-spring)}
+.hbox.on .bub{animation:pop .45s var(--e-spring)}
+.err[open] .fix{animation:up var(--t-m) var(--e-out)}
+.lock .inner{transition:filter var(--t-l) var(--e-out),opacity var(--t-l) var(--e-out)}
+/* здай код */
+.sub{margin-top:16px;border:2px solid var(--ln);border-radius:14px;padding:14px 16px;background:var(--sf)}
+.minih{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:10px}
+.minih b{font-size:16px;white-space:nowrap}
+.minih span{color:var(--sub);font-size:14px}
+.sub textarea{width:100%;min-height:150px;resize:vertical;box-sizing:border-box;font:14px/1.5 "JetBrains Mono",monospace;color:var(--ink);background:var(--sf2);border:2px solid var(--ln);border-radius:12px;padding:10px 12px;tab-size:4}
+.sub textarea:focus{outline:3px solid var(--blue);outline-offset:2px}
+.sub .acts2{margin-top:10px}
+.res2{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.res2:empty{display:none}
+.res2 li{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.res2 .ic2{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--k)}
+.res2 .y .ic2{background:var(--mint)}.res2 .n .ic2{background:var(--red)}
+.res2 .n{font-weight:600}
+.part+.part{margin-top:14px;padding-top:14px;border-top:2px dashed var(--ln)}
+.plab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px;font-size:14px;color:var(--sub)}
+.sub textarea.one{min-height:64px}
+.part.shake textarea{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.gate{font-size:14px;color:var(--sub);margin:10px 0 0}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;box-shadow:none}
+.hcost{font-size:13px;color:var(--sub);margin:8px 0 0}
+.hcost:empty{display:none}
+#hdiff:empty{display:none}
+@media (max-width:600px){.minih span{display:block}}
+@media (prefers-reduced-motion:reduce){.part.shake textarea{animation:none}}
+/* було → стало */
+.diff{border:2px solid var(--ln);border-radius:14px;background:var(--sf2);margin-top:16px;overflow:hidden}
+.dhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-bottom:2px solid var(--ln)}
+.dhead b{font-size:15px}
+.dhead .file{margin:0}
+.dhead .btn{margin-left:auto;min-height:36px;padding:6px 14px;font-size:14px}
+.dtabs{display:flex;gap:4px;font-size:13px;font-weight:600}
+.dtabs span{padding:3px 10px;border-radius:999px;border:2px solid transparent;color:var(--sub);transition:all var(--t-m) var(--e-out)}
+.diff:not(.after) .dtabs .t0,.diff.after .dtabs .t1{border-color:var(--ln);background:var(--yel);color:var(--k)}
+.dcode{padding:10px 0;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:14px;line-height:1.55}
+.dfile{padding:6px 14px 2px;color:var(--sub);font-size:12px}
+.dl{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--t-m) var(--e-out),opacity var(--t-m) var(--e-out)}
+.dl>div{overflow:hidden;min-height:0}
+.dl code{display:block;white-space:pre;padding:0 14px 0 30px;position:relative;background:none;border:0;font:inherit;color:var(--ink);transition:background var(--t-m) var(--e-out),color var(--t-m)}
+.dl code::before{position:absolute;left:12px;width:12px;font-weight:700}
+.dl.add{grid-template-rows:0fr;opacity:0}
+.diff.after .dl.del code{background:color-mix(in srgb,var(--red) 28%,transparent);text-decoration:line-through;text-decoration-thickness:2px}
+.diff.after .dl.del code::before{content:"−";color:var(--red)}
+.diff.after .dl.del{grid-template-rows:0fr;opacity:0;transition-delay:.7s}
+.diff.after .dl.add{grid-template-rows:1fr;opacity:1;transition-delay:calc(.9s + var(--i)*90ms)}
+.diff.after .dl.add code{background:color-mix(in srgb,var(--mint) 38%,transparent)}
+.diff.after .dl.add code::before{content:"+";color:var(--ink)}
+.gap{display:inline-block;min-width:3ch;text-align:center;border:2px dashed var(--ln);border-radius:6px;padding:0 6px;margin:1px 0;line-height:1.3;background:var(--sf);color:var(--sub);font-weight:700}
+.dfoot{padding:8px 14px 10px;border-top:2px dashed var(--ln);font-size:13px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){.dl,.dl code,.dtabs span{transition:none!important}}
+/* bento idea */
+.bento{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto;gap:20px;margin-top:28px}
+.bento .big{grid-row:1/3;padding:clamp(22px,3vw,32px);display:grid;gap:14px;align-content:start}
+.bento .big h3{font-size:clamp(20px,2.4vw,26px)}
+.try{display:flex;align-items:center;border:2px solid var(--ln);border-radius:12px;background:var(--sf2);overflow:hidden;font-family:"JetBrains Mono",monospace;font-size:16px}
+.try span{padding:0 4px 0 12px;color:var(--sub);white-space:nowrap}
+.try input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;padding:12px 12px 12px 0;outline:none}
+.try:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;font-size:15px}
+.res .v{font-family:"JetBrains Mono",monospace;font-size:15px;background:var(--yel);color:var(--k);border:2px solid var(--ln);border-radius:8px;padding:2px 10px;justify-self:start;overflow-wrap:anywhere}
+.res .v.bad{background:var(--red)}
+.res .v.ok{background:var(--mint)}
+@media (prefers-reduced-motion:reduce){.hero *,.mc.enter,.done-note.on,.hbox.on .bub,.err[open] .fix{animation:none!important}.js .rv .rvi{opacity:1;transform:none;transition:none}}
+/* robot */
+.rb{--led:#7CC8FF;overflow:visible;display:block;width:100%;height:auto}.rb.s-think{--led:#FF8AD8}.rb.s-happy{--led:#6FE3B5}.rb.s-oops{--led:#FF5A5F}
+.rb .led{fill:var(--led);transition:fill .3s}
+.rb .x{transition:opacity .25s}
+.rb .m-think,.rb .m-happy,.rb .m-oops,.rb .e-happy,.rb .br-think,.rb .br-oops,.rb .drop,.rb .thought,.rb .spark{opacity:0}
+.s-think .m-idle,.s-happy .m-idle,.s-oops .m-idle,.s-happy .e-norm{opacity:0}
+.s-think .m-think,.s-think .br-think,.s-think .thought,.s-happy .m-happy,.s-happy .e-happy,.s-happy .spark,.s-oops .m-oops,.s-oops .br-oops,.s-oops .drop{opacity:1}
+.rb .pp{transition:transform .25s ease-out}.s-think .pp{transform:translate(-5px,-6px)}
+.rb .ppL,.rb .ppR{transform-box:fill-box;transform-origin:center;transition:transform .3s}.s-oops .ppL{transform:scale(.75)}.s-oops .ppR{transform:scale(1.1)}
+.rb .tilt{transition:transform .45s cubic-bezier(.3,1.4,.5,1);transform-box:fill-box;transform-origin:50% 100%}.s-think .tilt{transform:rotate(-5deg)}
+.rb .fl{animation:fl 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes fl{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(1.2deg)}50%{transform:translateY(-7px) rotate(0)}75%{transform:translateY(-4px) rotate(-1.2deg)}}
+.s-happy .fl{animation:hop 1.1s infinite}
+@keyframes hop{0%{transform:translateY(0) scale(1.06,.94)}12%{transform:translateY(0) scale(.96,1.05)}40%{transform:translateY(-22px) scale(.98,1.02)}62%{transform:translateY(0) scale(1.05,.95)}75%,100%{transform:translateY(0) scale(1,1)}}
+.s-oops .fl{animation:shk 1.8s ease-in-out infinite}
+@keyframes shk{0%,50%,100%{transform:translateX(0) rotate(0)}58%{transform:translateX(-5px) rotate(-3deg)}66%{transform:translateX(5px) rotate(3deg)}74%{transform:translateX(-3px) rotate(-1.5deg)}82%{transform:translateX(0) rotate(0)}}
+.rb .shd{animation:sd 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes sd{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.86)}}
+.s-happy .shd{animation:sdh 1.1s infinite}@keyframes sdh{0%,12%,62%,100%{transform:scaleX(1)}40%{transform:scaleX(.7)}}
+.rb .eye{animation:bl 4.2s infinite;transform-box:fill-box;transform-origin:center}@keyframes bl{0%,90%,100%{transform:scaleY(1)}93%{transform:scaleY(.08)}}
+.rb .ledp{animation:lp 1.6s ease-in-out infinite}@keyframes lp{0%,100%{opacity:.75}50%{opacity:1}}
+.s-oops .ledp{animation:lb .5s steps(1) infinite}@keyframes lb{0%,49%{opacity:1}50%,100%{opacity:.3}}
+.s-oops .drop{animation:dr 1.8s ease-in infinite}@keyframes dr{0%{transform:translateY(-4px);opacity:0}20%{opacity:1}100%{transform:translateY(14px);opacity:0}}
+.rb .thought circle{animation:th 1.5s infinite;opacity:.2}.rb .thought circle:nth-child(2){animation-delay:.25s}.rb .thought circle:nth-child(3){animation-delay:.5s}@keyframes th{0%,100%{opacity:.2}35%{opacity:1}}
+.rb .spark path{animation:sp 1.1s ease-out infinite;transform-box:fill-box;transform-origin:center}.rb .spark path:nth-child(2){animation-delay:.35s}.rb .spark path:nth-child(3){animation-delay:.7s}@keyframes sp{0%{transform:scale(0) rotate(0)}40%{transform:scale(1) rotate(30deg)}100%{transform:scale(0) rotate(60deg)}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.rb *{animation:none!important}}
+@media (max-width:900px){
+.hero .wrap{grid-template-columns:minmax(0,1fr)}
+.mis{grid-template-columns:minmax(0,1fr)}
+.rail{position:static;display:flex;overflow-x:auto;gap:8px;padding:2px 6px 8px 2px}
+.rail button{flex:none}.rail .lbl{display:none}
+.grid3,.hw,.bento{grid-template-columns:minmax(0,1fr)}.bento .big{grid-row:auto}
+.nav{display:none}
+}
+@media (max-width:600px){
+#progBar{display:none!important}.top .wrap{gap:10px}.logo{font-size:14px}
+.next{grid-template-columns:minmax(0,1fr)}
+.ehead{grid-template-columns:minmax(0,1fr)}.ehead .bot{display:none}
+.mascot{right:-6px;width:110px}
+.err .fix{padding-left:16px}
+}
+.btn.sm{min-height:34px;padding:0 12px;font-size:14px}
+.av.sm{width:30px;height:30px;font-size:12px}
+.fpost{display:grid;gap:4px}.fhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.fcat{margin-left:auto;font:700 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:6px;background:#0d6efd;color:#fff}
+.fnav{display:flex;gap:16px;align-items:center;margin-top:12px}
+.pgc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pgn{font-weight:600;min-width:104px;text-align:center}
+.pgc select{font:inherit;color:var(--ink);background:var(--sf);border:2px solid var(--ln);border-radius:8px;padding:2px 6px}
+.pgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.pgrid i{font:600 12px/1 Onest,sans-serif;font-style:normal;text-align:center;padding:7px 0;border:1.5px solid var(--ln);border-radius:7px;transition:background var(--t-m),opacity var(--t-m)}
+.pgrid i.sk{opacity:.35}.pgrid i.tk{background:var(--mint);color:var(--k)}
+.hb{min-height:34px;font:700 13px/1 Onest,sans-serif;color:#C81E4A;background:var(--sf);border:2px solid #E0355F;border-radius:999px;padding:6px 13px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,transform .15s}
+[data-theme="dark"] .hb{color:#FF9DB5;border-color:#FF6B8E}.hb:hover{transform:translateY(-1px)}.hb.on,[data-theme="dark"] .hb.on{background:#D7264F;border-color:#D7264F;color:#fff}
+.hb:focus-visible{outline:3px solid var(--blue,#3B5BFF);outline-offset:2px}
+.hb.pop{animation:hpop .35s cubic-bezier(.34,1.56,.64,1)}@keyframes hpop{40%{transform:scale(1.18)}}
+.hb b,.post .hb b{display:inline;font:inherit;margin:0}
+.frow{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.av.xs{width:22px;height:22px;font-size:11px;border-width:1.5px}
+.lpu{display:flex;gap:8px;flex-wrap:wrap}.lpu button{display:flex;align-items:center;gap:8px;font:600 14px Onest,sans-serif;color:var(--ink);background:var(--sf);border:2px solid var(--ln);border-radius:999px;padding:5px 14px 5px 6px;cursor:pointer}.lpu button.on{background:var(--yel);color:var(--k)}
+.lpg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.lprow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1.5px solid var(--sf2)}
+.lpt{border-collapse:collapse;width:100%;font:500 14px "JetBrains Mono",monospace}.lpt th,.lpt td{border:1.5px solid var(--ln);padding:6px 10px;text-align:left}.lpt th{background:var(--yel);color:var(--k)}.lpt small{font-family:Onest,sans-serif;color:var(--sub)}
+.lpt tr.new td{background:var(--mint);color:var(--k)}.lpt tr.new small{color:var(--k)}
+.lpsql{font:500 14px/1.4 "JetBrains Mono",monospace;background:var(--sf2);border-radius:10px;padding:10px 12px;margin:0;min-height:40px}
+.tops{display:grid;gap:8px;margin:0;padding:0;list-style:none}.tops li{display:flex;align-items:center;gap:10px;border:2px solid var(--ln);border-radius:12px;padding:8px 12px;background:var(--sf2)}.tops li span:nth-child(2){flex:1;font-weight:600}
+@media (max-width:600px){.hero .tip{max-width:calc(100% - 120px)}.lpg{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.hb.pop{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="gBody" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#F3F5FA"/><stop offset=".82" stop-color="#D3D8E6"/><stop offset="1" stop-color="#B9BFD2"/></radialGradient>
+<radialGradient id="gEar" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#F4F6FA"/><stop offset=".7" stop-color="#C3C9D8"/><stop offset="1" stop-color="#9AA1B6"/></radialGradient>
+<linearGradient id="gScr" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#3A3F5C"/><stop offset=".55" stop-color="#1E2136"/><stop offset="1" stop-color="#121426"/></linearGradient>
+<filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="hl"><feGaussianBlur stdDeviation="5"/></filter>
+</defs></svg>
+
+<header class="top"><div class="wrap">
+<a class="logo" href="#top"><span id="logoBot" style="width:30px;display:block"></span>Flask-курс</a>
+<nav class="nav" aria-label="Розділи уроку"><a href="#idea">Ідея</a><a href="#missions">Місії</a><a href="#errors">Помилки</a><a href="#quiz">Перевір себе</a><a href="#homework">Домашка</a></nav>
+<div class="prog" aria-live="polite"><span id="progTxt">0 з 6</span><div id="progBar" style="display:flex;gap:4px"></div></div>
+<button class="btn tg" id="themeBtn" type="button">Темна тема</button>
+</div><div class="sbar" id="sbar" aria-hidden="true"></div></header>
+
+<main id="top">
+<section class="band hero"><div class="wrap">
+<div>
+<span class="pill">Урок 4</span>
+<h1>Лайки</h1>
+<p class="lead">Стрічка є, але мовчить. Сьогодні під кожним постом з'явиться ♥ з лічильником: натиснув — поставив лайк, натиснув ще раз — прибрав.</p>
+<div class="acts"><a class="btn pri" href="#missions">Почати місії</a><span class="meta">6 місій · близько 60 хвилин</span></div>
+</div>
+<div class="stage">
+<div class="card bro" aria-label="Макет сайту, який ти зробиш">
+<div class="bar"><span class="d" style="background:#FF5A5F"></span><span class="d" style="background:#FFE45C"></span><span class="d" style="background:#6FE3B5"></span><div class="url" id="url">127.0.0.1:5000<b>/</b></div></div>
+<div class="site"><div class="snav"><span id="navHome" class="on">Головна</span><span>Люди</span><span>Gamedev</span><span>Web</span></div><div class="spage" id="spage"></div></div>
+</div>
+<span class="tip">Клацай сердечка: це сайт, який ти сьогодні зробиш</span>
+<div class="mascot" id="heroBot"></div>
+</div>
+</div></section>
+
+<section class="band" id="idea"><div class="wrap">
+<h2>Ідея за хвилину</h2>
+<p class="lead">Три думки, на яких тримається весь урок. Решту зрозумієш у місіях.</p>
+<div class="bento rv">
+<article class="card big rvi" style="--i:0"><div class="ic" style="width:44px;height:44px;border-radius:12px;border:2px solid var(--ln);display:grid;place-items:center;background:var(--pink);color:var(--k)" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10z"/></svg></div>
+<h3>Лайк — це рядок у таблиці</h3>
+<p style="color:var(--sub)">Сайт не зберігає «12 лайків». Він пам'ятає, <b>хто</b> і <b>який пост</b> лайкнув, а число щоразу рахує сам.</p>
+<p style="font-weight:600;margin:0">Спробуй: обери людину й натискай ♥</p>
+<div class="lpu" id="lpU" role="group" aria-label="Хто клікає"></div>
+<div class="lpg"><div id="lpP"></div><table class="lpt" id="lpT" aria-label="Таблиця likes"></table></div>
+<p class="lpsql" id="lpSql" aria-live="polite"></p>
+</article>
+<article class="card idea rvi" style="--i:1"><div class="ic" style="background:var(--yel);color:var(--k)" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="16.5" cy="12" r="1.6"/></svg></div>
+<h3>Кнопка-вимикач</h3><p>Перший клік додає рядок, другий прибирає. Одна кнопка, дві дії: сайт сам дивиться, чи стоїть уже твій лайк. Поставити два лайки одному посту не вийде.</p></article>
+<article class="card idea rvi" style="--i:2"><div class="ic" style="background:var(--mint);color:var(--k)" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg></div>
+<h3>Макрос окупається</h3><p>Пам'ятаєш <code>post_card</code> з минулого уроку? Кнопку допишемо в одному файлі, а з'явиться вона і в стрічці, і в кожному профілі.</p></article>
+</div>
+</div></section>
+
+<section class="band" id="missions" style="background:var(--sf2);border-block:2px solid var(--ln)"><div class="wrap">
+<h2>Місії</h2>
+<p class="lead">Виконуй по черзі й здавай код на перевірку. Застряг? Підказки від робота відкриваються з часом. Прогрес зберігається в цьому браузері.</p>
+<div class="card smap" id="smap"></div>
+<div class="mis">
+<div class="rail" id="rail" role="tablist" aria-label="Список місій"></div>
+<article class="card mc" id="mcard" aria-live="polite"></article>
+</div>
+</div></section>
+
+<section class="band" id="errors"><div class="wrap">
+<div class="ehead"><div><h2>Щось не працює?</h2><p class="lead">Найчастіші помилки цього уроку. Знайди ту, що бачиш у себе, і відкрий.</p></div><div class="bot" id="errBot"></div></div>
+<div class="errs rv" id="errs"></div>
+</div></section>
+
+<section class="band lock closed" id="quiz" style="background:var(--sf2);border-block:2px solid var(--ln)">
+<div class="lockmsg"><div class="card lockcard"><div class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h3>Перевір себе</h3><p class="mut lockleft"></p><a class="btn" href="#missions">До місій</a></div></div>
+<div class="wrap inner">
+<h2>Перевір себе</h2>
+<p class="lead">Шість питань, по одному з кожної місії. Зараховується тільки перша відповідь.</p>
+<div class="qs" id="qs"></div>
+<div class="score" id="score"></div>
+</div></section>
+
+<section class="band lock closed" id="upgrade">
+<div class="lockmsg"><div class="card lockcard"><div class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h3>Секретний апгрейд</h3><p class="mut">Відкриється, коли пройдеш тест на 5 з 6. Це бонус для твого справжнього сайту.</p><a class="btn" href="#quiz">До тесту</a></div></div>
+<div class="wrap inner">
+<span class="pill" style="background:var(--pink)">Секретний апгрейд</span>
+<h2 style="margin-top:12px">Топ-3 поста</h2>
+<p class="lead">Над стрічкою з'явиться п'єдестал: три пости, які зібрали найбільше лайків. Хто сьогодні перший?</p>
+<div class="upg">
+<div class="card upprev" aria-label="Як це виглядатиме">
+<p class="cap">Так виглядатиме топ. Додавай лайки й дивись, хто вирветься вперед:</p>
+<div class="upseg" role="group" aria-label="Кому додати лайк" id="tpB"></div>
+<ol class="tops" id="tpL" aria-live="polite"></ol>
+</div>
+<article class="card mc" id="upcard" aria-live="polite"></article>
+</div>
+</div></section>
+
+<section class="band lock closed" id="homework">
+<div class="lockmsg"><div class="card lockcard"><div class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h3>Домашка</h3><p class="mut lockleft"></p><a class="btn" href="#missions">До місій</a></div></div>
+<div class="wrap inner">
+<h2>Домашка</h2>
+<p class="lead">Два завдання й бонус для тих, кому мало.</p>
+<div class="hw rv">
+<article class="card rvi" style="--i:0"><span class="pill" style="justify-self:start">Завдання 1</span><h3>♥ на сторінці поста</h3><p>Відкриваєш пост через «Читати далі», а лайкнути його там не можна. Додай туди таку саму кнопку з числом.</p><details><summary class="lnk">Підказка</summary><p class="mut" style="margin-top:6px">Пост для цієї сторінки дістає <code>get_post</code>: їй потрібні ті самі дві колонки, що й <code>get_feed</code>. Форму з кнопкою візьми зі свого <code>macros.html</code> і встав у <code>post_view.html</code> під текстом.</p></details></article>
+<article class="card rvi" style="--i:1"><span class="pill" style="justify-self:start">Завдання 2</span><h3>♥ у категоріях</h3><p>На сторінках Gamedev, Web і Особисте картки поки без сердечок. Зроби, щоб лайки працювали і там.</p><details><summary class="lnk">Підказка</summary><p class="mut" style="margin-top:6px">Пости дістає <code>get_posts</code>, а малює <code>post_category.html</code>. Не забудь <code>id</code> у картки, щоб після кліку сторінка лишилась на місці.</p></details></article>
+<article class="card star rvi" style="--i:2"><span class="pill" style="justify-self:start;background:#fff">Бонус</span><h3>Скільки лайків зібрав автор</h3><p>У профілі покажи одне число: скільки лайків зібрали <b>всі</b> пости цієї людини.</p><details><summary class="lnk" style="color:#16162A">Підказка</summary><p style="margin-top:6px">Потрібна нова функція з <code>COUNT(*)</code>. У таблиці <code>likes</code> немає автора поста, тож приєднай до неї <code>posts</code> через <code>JOIN</code>. Число оформи класом <code>badge text-bg-danger fs-6</code>.</p></details></article>
+</div>
+<div class="card next"><div><h3>Далі: коментарі</h3><p class="mut" style="margin-top:8px">Лайк каже «подобається», але не каже чому. Наступного уроку під постом можна буде писати. Таблиця буде схожа на <code>likes</code>, тільки з текстом.</p></div><div id="nextBot" style="width:90px"></div></div>
+</div></section>
+</main>
+<footer><div class="wrap">Flask-курс · Урок 4. Лайки</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+let uid=0;
+document.documentElement.classList.add('js');
+function robot(state,follow){
+ const u='r'+(uid++);
+ return `<svg class="rb s-${state}" viewBox="0 0 240 262" role="img" aria-label="Робот-помічник"${follow?' data-follow="1"':''}>
+<defs><clipPath id="cL${u}"><ellipse cx="96" cy="98" rx="14" ry="16"/></clipPath><clipPath id="cR${u}"><ellipse cx="144" cy="98" rx="14" ry="16"/></clipPath></defs>
+<ellipse class="shd" cx="120" cy="250" rx="70" ry="8" fill="#1A1D33" opacity=".25" filter="url(#soft)"/>
+<g class="fl"><g class="tilt">
+<path d="M120 28 C176 28 211 82 212 150 C213 206 190 240 120 240 C50 240 27 206 28 150 C29 82 64 28 120 28 Z" fill="url(#gBody)"/>
+<ellipse cx="88" cy="58" rx="26" ry="14" fill="#fff" opacity=".85" filter="url(#hl)"/>
+<path d="M168 52 L182 30" stroke="#B3B9CC" stroke-width="5" stroke-linecap="round"/>
+<circle class="led ledp" cx="184" cy="26" r="7" filter="url(#glow)"/><circle cx="182" cy="24" r="2" fill="#fff" opacity=".8"/>
+<circle cx="38" cy="106" r="21" fill="url(#gEar)"/><circle cx="38" cy="106" r="11" fill="#E9ECF3"/><circle cx="36" cy="104" r="4" fill="#fff" opacity=".9"/>
+<circle cx="202" cy="106" r="21" fill="url(#gEar)"/><circle cx="202" cy="106" r="11" fill="#E9ECF3"/><circle cx="200" cy="104" r="4" fill="#fff" opacity=".9"/>
+<rect x="54" y="58" width="132" height="84" rx="42" fill="url(#gScr)"/>
+<path d="M74 74 q18 -10 46 -10" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".22"/>
+<path d="M40 124 Q46 146 76 140" stroke="#5B6280" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="72" y="135" width="12" height="9" rx="4.5" fill="#5B6280"/>
+<g class="x e-norm"><g class="eye">
+<ellipse cx="96" cy="98" rx="14" ry="16" fill="#fff"/><ellipse cx="144" cy="98" rx="14" ry="16" fill="#fff"/>
+<g clip-path="url(#cL${u})"><g class="pp"><g class="ppL"><circle cx="96" cy="100" r="8" fill="#16162A"/><circle cx="99" cy="96.5" r="2.6" fill="#fff"/></g></g></g>
+<g clip-path="url(#cR${u})"><g class="pp"><g class="ppR"><circle cx="144" cy="100" r="8" fill="#16162A"/><circle cx="147" cy="96.5" r="2.6" fill="#fff"/></g></g></g>
+</g></g>
+<path class="x e-happy" d="M83 103 q13 -16 26 0 M131 103 q13 -16 26 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path class="x br-think" d="M82 76 q12 -8 26 -3" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path class="x br-oops" d="M83 81 L106 75 M134 75 L157 81" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path class="x m-idle" d="M109 121 Q120 133 131 121 Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+<path class="x m-think" d="M112 126 q9 -4 18 1" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g class="x m-happy"><path d="M103 117 Q120 141 137 117 Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><ellipse cx="120" cy="130" rx="7" ry="3.5" fill="#FF8AA8"/></g>
+<path class="x m-oops" d="M107 127 q4.3 -4 8.6 0 t8.6 0 t8.6 0" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<path class="x drop" d="M168 70 q7 10 0 15 q-7 -5 0 -15z" fill="#7CC8FF"/>
+<path d="M150 200 q22 -6 40 -26" stroke="#3B5BFF" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>
+<circle cx="174" cy="185" r="4" class="led" filter="url(#glow)"/>
+</g></g>
+<g class="x thought"><circle cx="54" cy="40" r="4" fill="#fff" stroke="#AEB5C9" stroke-width="1.5"/><circle cx="40" cy="26" r="6" fill="#fff" stroke="#AEB5C9" stroke-width="1.5"/><circle cx="20" cy="10" r="9" fill="#fff" stroke="#AEB5C9" stroke-width="1.5"/></g>
+<g class="x spark"><path d="M26 66 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4z" fill="#6FE3B5"/><path d="M212 54 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z" fill="#FFD23F"/><path d="M222 150 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z" fill="#FF8AD8"/></g>
+</svg>`;
+}
+
+/* storage */
+const KEY='flask-lesson4-v1';
+let S={done:[],cur:0,quiz:{},sub:{},code:{},hint:{},t0:{},test:null,up:{},tries:{},first:{},name:'',end:false,p1:false};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+for(const k of ['sub','code','hint','t0','up','tries','first','draft'])if(!S[k]||typeof S[k]!=='object')S[k]={};
+S.done=Array.isArray(S.done)?[...new Set(S.done)].filter(x=>Number.isInteger(x)&&x>=0&&x<6):[];
+S.cur=Number.isInteger(S.cur)?Math.max(0,Math.min(5,S.cur)):0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+/* theme */
+const root=document.documentElement,tb=$('#themeBtn');
+function isDark(){const t=root.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}
+function paintTheme(){tb.textContent=isDark()?'Світла тема':'Темна тема';}
+try{const t=localStorage.getItem('flask-theme');if(t)root.dataset.theme=t;}catch(e){}
+paintTheme();
+tb.addEventListener('click',()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('flask-theme',t);}catch(e){}paintTheme();});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTheme);
+
+/* hero mock site: стрічка з лайками */
+const FEED=[
+ {n:'Оля',l:'olya',c:'#FF8AD8',k:'gamedev',t:'Моя гра на Pygame вже стрибає',a:'5 хв тому',h:12},
+ {n:'Боря',l:'borya',c:'#6FE3B5',k:'web',t:'Зробив кнопку «Показати ще»',a:'40 хв тому',h:7},
+ {n:'Віка',l:'vika',c:'#FFE45C',k:'personal',t:'Перший день у Flask-курсі',a:'2 год тому',h:0},
+ {n:'Боря',l:'borya',c:'#6FE3B5',k:'gamedev',t:'Топ-3 ігри на вихідні',a:'5 год тому',h:23},
+ {n:'Оля',l:'olya',c:'#FF8AD8',k:'web',t:'Що таке JOIN простими словами',a:'вчора',h:4},
+ {n:'Віка',l:'vika',c:'#FFE45C',k:'web',t:'HTML за один вечір',a:'2 дн. тому',h:9}];
+const PP=3,my=new Set();
+const url=$('#url'),sp=$('#spage'),nH=$('#navHome');let view=()=>showFeed(1);
+const heart=i=>{const on=my.has(i);return `<button type="button" class="hb${on?' on':''}" data-h="${i}" aria-pressed="${on}" aria-label="Лайк: ${FEED[i].t}">♥ <b>${FEED[i].h+(on?1:0)}</b></button>`;};
+const fcard=x=>`<div class="post fpost"><div class="fhead"><span class="av sm" style="background:${x.c}">${x.n[0]}</span><span class="lnk" data-u="${x.l}" tabindex="0" role="link">${x.n}</span><span class="mut">${x.a}</span><span class="fcat">${x.k}</span></div><div class="frow"><b>${x.t}</b>${heart(FEED.indexOf(x))}</div></div>`;
+function showFeed(p){const last=Math.ceil(FEED.length/PP);p=Math.max(1,Math.min(last,p));view=()=>showFeed(p);
+ url.innerHTML='127.0.0.1:5000<b>/'+(p>1?'?page='+p:'')+'</b>';nH.classList.add('on');
+ sp.innerHTML=`<h3 style="font-size:18px;margin-bottom:4px">Стрічка</h3>`+FEED.slice((p-1)*PP,p*PP).map(fcard).join('')+
+ `<div class="fnav">${p>1?`<span class="lnk" data-p="${p-1}" tabindex="0" role="button">← Назад</span>`:'<span></span>'}${p<last?`<span class="btn sm pri" data-p="${p+1}" tabindex="0" role="button">Показати ще →</span>`:'<span class="mut">Це всі пости</span>'}</div>`;}
+function showUser(l){view=()=>showUser(l);const ps=FEED.filter(x=>x.l===l),u=ps[0];url.innerHTML='127.0.0.1:5000<b>/user/'+l+'</b>';nH.classList.remove('on');
+ sp.innerHTML=`<div class="ptop"><span class="av big" style="background:${u.c}">${u.n[0]}</span><div><h3 style="font-size:20px">${u.n}</h3><span class="mut">@${l}</span></div></div><p class="mut" style="margin:0">Ті самі сердечка, що в стрічці: картка одна на весь сайт.</p>`+ps.map(fcard).join('')+
+ `<p style="margin-top:12px"><span class="lnk" data-p="1" tabindex="0" role="button">← До стрічки</span></p>`;}
+sp.addEventListener('click',e=>{const h=e.target.closest('[data-h]');
+ if(h){const i=+h.dataset.h;my.has(i)?my.delete(i):my.add(i);const u=url.innerHTML.replace(/#post-\d+/,'');view();url.innerHTML=u.replace('</b>','#post-'+(i+1)+'</b>');const b=sp.querySelector(`[data-h="${i}"]`);b.classList.add('pop');b.focus({preventScroll:true});
+  if(my.size>=5&&!S.end){S.end=true;save();setTimeout(()=>{try{drawQuiz();}catch(e){}},0);}return;}
+ const u=e.target.closest('[data-u]');if(u)return showUser(u.dataset.u);const p=e.target.closest('[data-p]');if(p)showFeed(+p.dataset.p);});
+sp.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest('[data-u],[data-p]');if(!t)return;e.preventDefault();t.click();});
+nH.addEventListener('click',()=>showFeed(1));
+showFeed(1);
+
+/* robots */
+$('#heroBot').innerHTML=robot('idle',true);
+$('#logoBot').innerHTML=robot('idle');
+$('#errBot').innerHTML=robot('oops');
+$('#nextBot').innerHTML=robot('happy');
+document.addEventListener('pointermove',e=>{
+ document.querySelectorAll('svg[data-follow]').forEach(s=>{if(!s.classList.contains('s-idle'))return;const r=s.getBoundingClientRect();
+  const dx=(e.clientX-(r.left+r.width/2))/r.width,dy=(e.clientY-(r.top+r.height*.38))/r.height;
+  const t=`translate(${(Math.max(-1,Math.min(1,dx*1.6))*6).toFixed(1)}px,${(Math.max(-1,Math.min(1,dy*1.6))*6).toFixed(1)}px)`;
+  s.querySelectorAll('.pp').forEach(p=>p.style.transform=t);});});
+
+/* missions */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* «Нове»: пояснення нової теми і «Готове оформлення»: класи Bootstrap для кожного блоку */
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const cb=s=>`<pre class="cb"><code>${escH(s)}</code></pre>`;
+const cbPH=s=>`<pre class="cb"><code>${escH(s).replace(/[А-ЯІЇЄҐ][А-ЯІЇЄҐ_]*(?:&#39;[А-ЯІЇЄҐ_]+)?[А-ЯІЇЄҐ_]+/g,w=>`<mark>${w}</mark>`)}</code></pre>`;
+const LRN=[
+ {t:'Таблиця-зв\'язка: хто з чим',b:`<p>Чому не дописати в <code>posts</code> просто число лайків? Бо число не знає, <b>хто</b> лайкнув. Тоді не зрозуміти, чи можна натиснути ще раз і чиє сердечко зафарбувати.</p>
+<p>Тому зв'язки зберігають окремою таблицею: <b>один рядок — одна подія</b>. Приклад зі школи: хто в який гурток записаний.</p>
+${cb(`CREATE TABLE IF NOT EXISTS members (
+    student_id INTEGER NOT NULL,
+    club_id    INTEGER NOT NULL,
+    UNIQUE (student_id, club_id),
+    FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (club_id)    REFERENCES clubs(club_id)       ON DELETE CASCADE
+)`)}
+<ul class="lsteps">
+<li><b>IF NOT EXISTS</b>: таблиця вже є? Нічого не робити. Тому код можна запускати щоразу.</li>
+<li><b>UNIQUE (a, b)</b>: однакової <b>пари</b> двічі не буде. Учень може ходити в різні гуртки, але в той самий записаний один раз.</li>
+<li><b>FOREIGN KEY</b>: <code>student_id</code> має існувати в таблиці <code>students</code>, вигаданий номер база не прийме.</li>
+<li><b>ON DELETE CASCADE</b>: гурток видалили, і записи про нього зникають самі.</li>
+</ul>
+<p class="out">Кома стоїть після кожного рядка, крім останнього.</p>`},
+ {t:'Запит усередині запиту',b:`<p>Поруч із кожним рядком можна поставити число, яке порахував <b>ще один</b> запит. Його пишуть у дужках прямо серед колонок.</p>
+<p>Приклад з музики: плейлисти й кількість пісень у кожному.</p>
+${cb(`SELECT playlists.*,
+       (SELECT COUNT(*) FROM songs
+        WHERE songs.playlist_id = playlists.playlist_id) AS songs_count
+FROM playlists`)}
+<ul class="lsteps">
+<li>Для <b>кожного</b> плейлиста база виконує маленький запит у дужках і отримує одне число.</li>
+<li><code>WHERE</code> каже, чиї пісні рахувати. Пиши назви повністю: <code>songs.playlist_id</code> і <code>playlists.playlist_id</code>. Без назв таблиць база порівняє поле саме з собою й порахує все.</li>
+<li><code>AS songs_count</code> дає колонці ім'я. У шаблоні вона буде як звичайне поле: <code>{{ playlist['songs_count'] }}</code>.</li>
+<li>Це ще одна колонка, тому перед дужкою потрібна <b>кома</b>.</li>
+</ul>`},
+ {t:'INSERT, DELETE і перемикач',b:`<p>Лайк працює як вимикач: натиснув — увімкнув, ще раз — вимкнув. Для бази це два запити: додати рядок або прибрати рядок.</p>
+${cb(`# записати учня 3 в гурток 8
+execute('INSERT INTO members (student_id, club_id) VALUES (?, ?)', [3, 8])
+
+# виписати учня 3 з гуртка 8
+execute('DELETE FROM members WHERE student_id = ? AND club_id = ?', [3, 8])`)}
+<p><b>Як дізнатися, що робити?</b> Спершу пошукай такий рядок. <code>fetchone()</code> поверне його, а якщо нічого не знайшлось — <code>None</code>.</p>
+${cb(`cursor.execute('SELECT * FROM members WHERE student_id = ? AND club_id = ?', [3, 8])
+row = cursor.fetchone()   # рядок або None`)}
+<p><b>Дві різні команди.</b> <code>cursor.execute</code> просто виконує запит, ним читаємо. А наша функція <code>execute</code> на початку <code>db_scripts.py</code> ще й <b>зберігає</b> зміни. Для <code>INSERT</code> і <code>DELETE</code> бери її.</p>
+<p class="out">Обережно: <code>DELETE</code> без <code>WHERE</code> зітре всю таблицю.</p>`},
+ {t:'GET і POST: дивитись чи змінювати',b:`<div class="cmp"><div><span class="lcap">GET: дивитись</span><p>Посилання, адреса вгорі браузера. Можна оновити сторінку сто разів, і нічого не зміниться.</p></div><div><span class="lcap">POST: змінювати</span><p>Форма з кнопкою. Реєстрація, новий пост, лайк. Випадково, просто відкривши адресу, таке не зробиш.</p></div></div>
+<p>Лайк змінює базу, тому це <b>форма з однієї кнопки</b>, а не посилання. Приклад: сховати сповіщення.</p>
+${cb(`<form method="POST" action="/note/hide/{{ note['note_id'] }}">
+    <button type="submit">Сховати</button>
+</form>`)}
+${cb(`@app.route('/note/hide/<int:note_id>', methods=['POST'])
+def hide_note(note_id):
+    hide(session.get('user_id'), note_id)
+    return redirect(request.referrer or '/')`)}
+<ul class="lsteps">
+<li><code>methods=['POST']</code>: маршрут відповідає тільки формі.</li>
+<li><code>&lt;int:note_id&gt;</code>: з адреси приходить одразу число.</li>
+<li><code>request.referrer</code>: адреса сторінки, де людина натиснула кнопку. Якщо її немає, спрацює те, що після <code>or</code>.</li>
+</ul>`},
+ {t:'EXISTS і if в один рядок',b:`<p><b>EXISTS</b> відповідає на питання «чи є хоч один такий рядок?»: <code>1</code> — є, <code>0</code> — немає. Скільки їх, йому байдуже.</p>
+<p>Приклад: плейлисти, і чи додав я кожен з них в улюблені.</p>
+${cb(`SELECT playlists.*,
+       EXISTS (SELECT 1 FROM favorites
+               WHERE favorites.playlist_id = playlists.playlist_id
+                 AND favorites.user_id = ?) AS is_favorite
+FROM playlists
+LIMIT ?`)}
+<p><b>Порядок чисел.</b> Знаки питання заповнюються зверху вниз. Тут перший про людину, другий про кількість, тож список такий: <code>[me, 10]</code>. Поміняєш місцями, і помилки може не бути, але пости будуть не ті.</p>
+<p><b>if в один рядок.</b> У Jinja, як і в Python, можна вибрати одне з двох значень просто всередині рядка:</p>
+${cb(`<span class="{{ 'text-success' if playlist['is_favorite'] else 'text-muted' }}">★</span>`)}
+<p class="out">Улюблений плейлист отримає клас <code>text-success</code>, інші <code>text-muted</code>.</p>`},
+ {t:'Якір: адреса конкретного місця',b:`<p>Якщо в елемента є <code>id</code>, до нього можна перейти з адреси. Усе після <code>#</code> браузер читає як «прокрути сюди».</p>
+${cb(`<div id="rule-3">Правило третє</div>`)}
+<p>Адреса <code>/rules#rule-3</code> відкриє сторінку правил одразу на третьому.</p>
+<p>У Python такий хвіст зручно зібрати f-рядком і додати до адреси:</p>
+${cb(`n = 3
+address = '/rules' + f'#rule-{n}'   # '/rules#rule-3'`)}
+<p class="out">На одній сторінці не може бути двох однакових <code>id</code>. Тому в них дописують номер.</p>`}];
+/* «Готове оформлення» і «Готова перевірка» (файл proba.py) */
+const PROBA={h:'Готова перевірка',s:'Це не частина сайту. Створи файл <code>proba.py</code> поруч з <code>main.py</code>, встав код і запусти. Потім файл можна видалити.'};
+const STY=[
+ [{n:'Файл <code>proba.py</code>: які таблиці є в базі',c:`import db_scripts as db
+
+db.open_db()
+db.cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+print([row['name'] for row in db.cursor.fetchall()])
+db.close_db()`,p:'У списку мають бути <code>users</code>, <code>posts</code>, <code>categories</code> і нова <code>likes</code>.'}],
+ [{n:'Кнопка в картці, одразу після «Читати далі»',c:`<button type="submit" class="btn btn-sm btn-outline-danger">♥ КІЛЬКІСТЬ_ЛАЙКІВ</button>`,p:'Клікати ще рано: кнопка оживе в місії 4.'}],
+ [{n:'Файл <code>proba.py</code>: лайкнути перший пост стрічки',c:`from db_scripts import *
+
+post = get_feed()[0]
+user = get_users()[0]
+
+print('було:', post['likes_count'])
+toggle_like(user['user_id'], post['post_id'])
+print('стало:', get_feed()[0]['likes_count'])`,p:'Запусти двічі. Перший раз: було 0, стало 1. Другий раз навпаки: було 1, стало 0.'}],
+ [{n:'Форма навколо кнопки з місії 2',c:`<form method="POST" action="АДРЕСА_ЛАЙКА" class="d-inline">
+    КНОПКА_З_ДРУГОЇ_МІСІЇ
+</form>`,p:'Клас <code>d-inline</code> лишає кнопку в одному рядку з «Читати далі».'}],
+ [{n:'Кнопка, коли мій лайк <b>є</b>: закрашена',c:`btn btn-sm btn-danger`},{n:'Кнопка, коли мого лайка <b>немає</b>: контурна',c:`btn btn-sm btn-outline-danger`,p:'Перша частина <code>btn btn-sm</code> в обох однакова. Вибирати треба лише останній клас.'}],
+ null];
+const STYH={0:PROBA,2:PROBA,4:{h:'Готове оформлення',s:'Два набори класів Bootstrap. Замінювати нічого не треба, треба вибрати потрібний.'}};
+function learnHTML(i){const x=LRN[i];return x?`<details class="learn" open><summary><span class="ltag">Нове</span><span>${x.t}</span></summary><div class="lbody">${x.b}</div></details>`:'';}
+const hasPH=c=>/[А-ЯІЇЄҐ][А-ЯІЇЄҐ_']*[А-ЯІЇЄҐ]/.test(c);
+function styBox(y,key,own){const any=y.some(b=>hasPH(b.c)),mix=any&&y.some(b=>!hasPH(b.c));
+ const head=own?own.s:any?'Скопіюй і заміни <mark>СЛОВА_ВЕЛИКИМИ</mark> на своє. Класи Bootstrap уже підібрані.':'Скопіюй і встав як є: замінювати нічого не треба. Класи Bootstrap уже підібрані.';
+ return `<div class="sty"><div class="styh"><b>${own?own.h:'Готове оформлення'}</b><span>${head}</span></div>${y.map((b,j)=>`<div class="sblk"><div class="sbhd"><span>${b.n}</span><button class="btn sm cp" type="button" data-cp="${key}-${j}">Копіювати</button></div>${cbPH(b.c)}${b.p?`<p class="snote">${b.p}</p>`:''}${mix&&!hasPH(b.c)?'<p class="snote">Тут замінювати нічого не треба: вставляй як є.</p>':''}</div>`).join('')}</div>`;}
+function styHTML(i){return STY[i]?styBox(STY[i],i,STYH[i]):'';}
+function copyTxt(t,btn){const ok=()=>{btn.textContent='Скопійовано ✓';clearTimeout(btn._t);btn._t=setTimeout(()=>btn.textContent='Копіювати',1400);};
+ const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){}ta.remove();};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();}
+
+const M=[
+ {t:'Таблиця лайків',g:'Сайт має запам\'ятати, <b>хто</b> і <b>який пост</b> лайкнув. Створи для цього нову таблицю <code>likes</code>.',f:['db_scripts.py','main.py'],
+  s:['У <code>db_scripts.py</code> знайди функцію <code>create_tables()</code>. Після останньої таблиці, але до <code>close_db()</code>, додай ще одну: <code>likes</code>.','У ній два поля: <code>user_id</code> і <code>post_id</code>, обидва <code>INTEGER NOT NULL</code>.','Додай правило <code>UNIQUE</code> на пару цих полів: одна людина лайкає пост лише раз.','Зв\'яжи поля з таблицями <code>users</code> і <code>posts</code>. Не забудь <code>ON DELETE CASCADE</code>.','У <code>main.py</code> одразу під <code>app = Flask(__name__)</code> виклич <code>create_tables()</code>. Тепер таблиця з\'явиться, щойно запустиш сайт.'],
+  c:'Запусти сайт: він відкривається, усі пости на місці. Потім запусти <code>proba.py</code> з блоку вище: у списку є <code>likes</code>. <b>Сам <code>db_scripts.py</code> не запускай:</b> унизу в ньому є код, який стирає всі пости.',
+  h:['Подивись, як у <code>create_tables()</code> створено таблицю <code>posts</code>: там теж є <code>FOREIGN KEY</code>. А форма таблиці-зв\'язки є в блоці «Нове», тільки замість учнів і гуртків у тебе люди й пости.','Бачиш <code>syntax error</code>? Перевір коми: вони потрібні після кожного рядка всередині дужок, крім останнього. Найчастіше забувають ту, що перед <code>UNIQUE</code>.']},
+ {t:'Лічильник під постом',g:'Під кожним постом стрічки покажи, скільки в нього лайків. Поки що всюди буде <b>♥ 0</b>, і це правильно.',f:['db_scripts.py','templates/macros.html'],
+  s:['Знайди в <code>db_scripts.py</code> функцію <code>get_feed</code>. У її <code>SELECT</code> додай ще одну колонку: кількість лайків поста.','Порахуй її маленьким запитом у дужках до таблиці <code>likes</code>. Назви колонку <code>likes_count</code>.','У <code>macros.html</code> постав у картку кнопку з блоку «Готове оформлення» і виведи в ній <code>likes_count</code>.'],
+  c:'На головній під кожним постом є «♥ 0». У профілі біля сердечка поки порожньо: туди пости дає інша функція, до неї дійдемо в місії 6.',
+  h:['Які лайки рахувати? Тільки ті, у яких <code>post_id</code> такий самий, як у поста з великого запиту. Це умова в <code>WHERE</code> маленького запиту.','Помилка <code>near "(": syntax error</code>? Мабуть, немає коми після <code>categories.category_name</code>: маленький запит для бази просто ще одна колонка.']},
+ {t:'Поставити або прибрати',g:'Напиши функцію <code>toggle_like(user_id, post_id)</code>. Лайка немає: додай. Уже є: прибери.',f:['db_scripts.py'],
+  s:['Створи в <code>db_scripts.py</code> функцію <code>toggle_like</code> з двома параметрами: спершу хто, потім який пост.','Відкрий базу й пошукай у <code>likes</code> рядок з цією людиною і цим постом.','Не знайшлось: додай рядок. Знайшлось: видали його.','Закрий базу.'],
+  c:'Запусти двічі <code>proba.py</code> з блоку вище. Число має змінитися з 0 на 1, а потім назад на 0.',
+  h:['<code>fetchone()</code> поверне рядок або <code>None</code>. Це і є відповідь на питання «лайк уже стоїть?». Далі звичайний <code>if … else</code>.','Число не змінюється? Для <code>INSERT</code> і <code>DELETE</code> бери нашу <code>execute(...)</code>, а не <code>cursor.execute(...)</code>: вона зберігає зміни. А в <code>DELETE</code> потрібні обидві умови: і людина, і пост.']},
+ {t:'Кнопка працює',g:'Зроби так, щоб клік по ♥ справді ставив лайк. Для цього потрібні маршрут <code>/post/like/номер_поста</code> і форма навколо кнопки.',f:['main.py','templates/macros.html'],
+  s:['У <code>main.py</code> створи маршрут <code>/post/like/&lt;int:post_id&gt;</code>, який приймає тільки <code>POST</code>.','Дізнайся з <code>session</code>, хто натиснув. Гостя відправ на сторінку входу.','Якщо такого поста немає, віддай помилку 404.','Виклич <code>toggle_like</code> і поверни людину на сторінку, звідки вона прийшла.','У <code>macros.html</code> загорни кнопку у форму з блоку «Готове оформлення».'],
+  c:'Клікни ♥ під постом: стало 1. Ще раз: знову 0. Вийди з акаунта, відкрий чийсь профіль і клікни: має відкритися вхід.',
+  h:['Перевірка «чи увійшла людина» вже є на початку <code>index()</code>, а перевірка «чи є такий пост» у <code>post_view()</code>. Подивись, як там.','Пише <code>Method Not Allowed</code>? Маршрут чекає <code>POST</code>, а отримав <code>GET</code>. Перевір, що у формі є <code>method="POST"</code>, а кнопка стоїть усередині форми.']},
+ {t:'Моє сердечко',g:'Пости, які лайкнув <b>ти</b>, мають виглядати інакше: сердечко закрашене. Чужі лайки рахуються, але не зафарбовують.',f:['db_scripts.py','main.py','templates/macros.html'],
+  s:['Спершу запусти <code>python seed_likes.py</code> (файл дасть учитель): троє людей налайкають пости.','Додай у <code>get_feed</code> другий параметр <code>me</code>: хто дивиться. За замовчуванням <code>None</code>.','Додай у запит колонку <code>liked</code>: чи є лайк <b>від мене</b> на цьому пості. Допиши <code>me</code> у список значень на правильне місце.','В <code>index()</code> передай у <code>get_feed</code> ще й того, хто увійшов.','У <code>macros.html</code> вибери клас кнопки залежно від <code>liked</code>.'],
+  c:'Лайкни пост: сердечко закрасилось. На інших постах числа є, а сердечка контурні. Увійди як <code>borya</code> (пароль <code>borya12345</code>): закрашені вже інші.',
+  h:['Маленький запит майже як у лічильнику, тільки замість <code>COUNT</code> питаємо <code>EXISTS</code>, і умов дві: цей пост і ця людина.','Знак питання про <code>me</code> стоїть у запиті вище, ніж <code>LIMIT ? OFFSET ?</code>. Значить, і в списку він перший.']},
+ {t:'Профіль і повернення на місце',g:'Зроби лайки й у профілі. І ще: після кліку сторінка має лишатися біля того самого поста, а не стрибати вгору.',f:['db_scripts.py','main.py','templates/macros.html'],
+  s:['Додай у <code>get_user_posts</code> те саме, що в <code>get_feed</code>: параметр <code>me</code> і дві колонки, <code>likes_count</code> та <code>liked</code>.','У маршруті профілю передай другим того, хто дивиться. Профіль бачать і гості, тому бери його через <code>session.get</code>.','У <code>macros.html</code> дай картці <code>id</code>: <code>post-</code> і номер поста.','У маршруті лайка допиши до адреси повернення <code>#post-</code> і номер поста.'],
+  c:'Відкрий чийсь профіль: сердечка з числами, свої закрашені. Прокрути стрічку вниз, лайкни пост: сторінка лишилась біля нього, а в адресі з\'явилось <code>#post-…</code>. Саму картку в профілі міняти не довелось: це макрос.',
+  h:['У <code>get_user_posts</code> тепер два знаки питання: спершу про того, хто дивиться (у маленькому запиті), потім про автора (у <code>WHERE</code> внизу).','Адреса повернення: <code>request.referrer or \'/\'</code> візьми в дужки, а потім додай <code>+</code> і f-рядок. Без дужок <code>+</code> спрацює раніше, ніж <code>or</code>.']}];
+/* було → стало: показує, ДЕ і ЯКОЇ форми зміна; ▢ дописує учень */
+const D=[
+ {n:'Нова таблиця і один рядок у main.py.',b:[{f:'db_scripts.py, функція create_tables()',l:[
+  [' ','    ...таблиця posts...'],['+',"    execute('''"],['+','        CREATE TABLE ▢ likes ('],['+','            user_id INTEGER NOT NULL,'],['+','            ▢ INTEGER NOT NULL,'],['+','            UNIQUE (▢, ▢),'],['+','            FOREIGN KEY (user_id) REFERENCES users(▢) ON DELETE CASCADE,'],['+','            FOREIGN KEY (post_id) REFERENCES ▢ ON DELETE ▢'],['+','        )'],['+',"    ''')"],[' ',''],[' ','    close_db()']]},
+  {f:'main.py',l:[[' ','app = Flask(__name__)'],['+','▢()']]}]},
+ {n:'Ще одна колонка в запиті й одна кнопка в картці.',b:[{f:'db_scripts.py, функція get_feed',l:[
+  ['-','        SELECT posts.*, users.name, users.login, categories.category_name'],['+','        SELECT posts.*, users.name, users.login, categories.category_name▢'],['+','               (SELECT ▢ FROM likes'],['+','                WHERE likes.post_id = ▢) AS ▢'],[' ','        FROM posts']]},
+  {f:'templates/macros.html',l:[[' ','    <a ...>Читати далі →</a>'],['+',"    <button type=\"submit\" class=\"btn btn-sm btn-outline-danger\">♥ {{ post['▢'] }}</button>"]]}]},
+ {n:'Каркас нової функції.',b:[{f:'db_scripts.py',l:[
+  ['+','def toggle_like(user_id, post_id):'],['+','    open_db()'],['+',"    cursor.execute('SELECT * FROM likes WHERE ▢ = ? AND ▢ = ?', [user_id, post_id])"],['+','    if cursor.fetchone() is ▢:'],['+',"        execute('INSERT INTO likes (user_id, post_id) VALUES (?, ?)', [▢, ▢])"],['+','    else:'],['+',"        execute('▢ FROM likes WHERE ▢', [user_id, post_id])"],['+','    close_db()']]}]},
+ {n:'Новий маршрут і форма навколо кнопки.',b:[{f:'main.py',l:[
+  ['+',"@app.route('/post/like/<int:post_id>', methods=[▢])"],['+','def like_post(post_id):'],['+',"    user_id = session.get('▢')"],['+','    if user_id is None:'],['+','        return redirect(url_for(▢))'],['+','    if get_post(post_id) is None:'],['+','        ▢'],['+','    toggle_like(▢, ▢)'],['+',"    return redirect(▢ or '/')"]]},
+  {f:'templates/macros.html',l:[['+',"    <form method=\"POST\" action=\"/post/like/{{ ▢ }}\" class=\"d-inline\">"],[' ','      <button type="submit" ...>♥ ...</button>'],['+','    </form>']]}]},
+ {n:'Три файли, у кожному по маленькій зміні.',b:[{f:'db_scripts.py, функція get_feed',l:[
+  ['-','def get_feed(page=1):'],['+','def get_feed(page=1, me=None):'],[' ','    ...'],['-','                WHERE likes.post_id = posts.post_id) AS likes_count'],['+','                WHERE likes.post_id = posts.post_id) AS likes_count,'],['+','               ▢ (SELECT 1 FROM likes'],['+','                       WHERE likes.post_id = posts.post_id'],['+','                         AND likes.▢ = ?) AS liked'],[' ','    ...'],['-',"    ''', [POSTS_PER_PAGE, offset])"],['+',"    ''', [▢, ▢, ▢])"]]},
+  {f:'main.py, функція index()',l:[['-','    posts = get_feed(page)'],['+','    posts = get_feed(page, ▢)']]},
+  {f:'templates/macros.html',l:[['-','      <button type="submit" class="btn btn-sm btn-outline-danger">'],['+',"      <button type=\"submit\" class=\"btn btn-sm {{ 'btn-danger' if ▢ else '▢' }}\">"]]}]},
+ {n:'Те саме, що в стрічці, тільки для профілю. І якір.',b:[{f:'db_scripts.py, функція get_user_posts',l:[
+  ['-','def get_user_posts(user_id):'],['+','def get_user_posts(user_id, ▢):'],[' ','    ...'],['+','               ...дві колонки, як у get_feed...'],[' ','        WHERE posts.user_id = ?'],[' ','    ...'],['-',"    ''', [user_id])"],['+',"    ''', [▢, ▢])"]]},
+  {f:'main.py, функція user_profile',l:[['-',"    posts = get_user_posts(user['user_id'])"],['+',"    posts = get_user_posts(user['user_id'], ▢)"]]},
+  {f:'main.py, маршрут лайка',l:[['-',"    return redirect(request.referrer or '/')"],['+',"    return redirect((request.referrer or '/') + f'▢')"]]},
+  {f:'templates/macros.html',l:[['-','<div class="card my-3">'],['+',"<div class=\"card my-3\" id=\"post-{{ ▢ }}\">"]]}]}];
+function diffHTML(d){let k=0;
+ return `<div class="diff" id="diff"><div class="dhead"><b>Було → стало</b><div class="dtabs" aria-hidden="true"><span class="t0">було</span><span class="t1">стало</span></div><button class="btn ghost" type="button" id="bDiff" aria-pressed="false">Показати зміни</button></div>
+<div class="dcode">${d.b.map(bl=>`<div class="dfile">${escH(bl.f)}</div>`+bl.l.map(([t,s])=>{const c=t==='+'?'add':t==='-'?'del':'ctx';const st=t==='+'?` style="--i:${k++}"`:'';
+ return `<div class="dl ${c}"${st}><div><code>${escH(s).replaceAll('▢','<span class="gap">?</span>')}</code></div></div>`;}).join('')).join('')}</div>
+<div class="dfoot">${d.n} Клітинки <span class="gap">?</span> заповнюєш сам.</div></div>`;}
+/* Перевірка за поведінкою: міні-інтерпретатор Python і Jinja. Виконує код учня в різних ситуаціях (лайк є / немає, гість / свій) і дивиться на результат, а не на точний текст */
+const F=f=>({test:f});
+const PyErr=n=>Object.assign(Error(n),{py:n});
+const str=s=>({str:s}),isS=v=>!!v&&typeof v==='object'&&'str' in v,txtOf=v=>v===null||v===undefined?'None':v===true?'True':v===false?'False':isS(v)?v.str:typeof v==='number'?String(v):'';
+function pyTok(s){const r=[],re=/\s+|([fFrRbBuU]{0,2})("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(\d+(?:\.\d+)?)|([A-Za-z_]\w*)|(\/\/|\*\*|[<>=!]=|[-+*\/%<>=()[\]{},.:|~])/y;let m;
+ while(re.lastIndex<s.length){const at=re.lastIndex;m=re.exec(s);if(!m)throw Error('tok '+at);
+  if(m[2]!==undefined){const q=/^("""|''')/.test(m[2])?3:1;r.push({t:'s',v:m[2].slice(q,-q),f:/f/i.test(m[1])});}else if(m[3])r.push({t:'n',v:+m[3]});else if(m[4])r.push({t:'i',v:m[4]});else if(m[5])r.push({t:'o',v:m[5]});}
+ return r;}
+const truthy=v=>v&&typeof v==='object'?(Array.isArray(v)?v.length>0:isS(v)?v.str.length>0:'len' in v?v.len>0:true):!!v;
+const same=(a,b)=>isS(a)&&isS(b)?a.str===b.str:typeof a==='boolean'||typeof b==='boolean'?(typeof a==='object'||typeof b==='object'?a===b:+a===+b):a===b;
+function pyEval(src,cx){const k=pyTok(src);let i=0;
+ const is=v=>k[i]&&k[i].t!=='s'&&k[i].v===v,eat=v=>is(v)?(i++,true):false,need=v=>{if(!eat(v))throw Error('need '+v);};
+ const num=v=>{if(typeof v==='boolean')return +v;if(typeof v!=='number')throw Error('num');return v;};
+ const tern=()=>{const a=i;let v,er=null;try{v=or();}catch(e){er=e;let d=0;i=a;while(i<k.length&&!(d===0&&(is('if')||is(',')||is(')')||is(']')))){if(is('(')||is('['))d++;if(is(')')||is(']'))d--;i++;}if(!is('if'))throw e;}
+  if(eat('if')){const c=truthy(or());if(!eat('else'))return c?v:str('');const b=tern();if(c&&er)throw er;return c?v:b;}return v;};
+ /* права частина and / or, яку Python не виконує: помилка в ній не рахується */
+ const lazy=(f,stop)=>{const a=i;try{f();}catch(e){let d=0;i=a;while(i<k.length&&!(d===0&&(stop.some(is)||is(',')||is(')')||is(']')||is(':')))){if(is('(')||is('['))d++;if(is(')')||is(']'))d--;i++;}}};
+ const or=()=>{let v=and();while(eat('or'))if(truthy(v))lazy(and,['or','if','else']);else v=and();return v;};
+ const and=()=>{let v=not();while(eat('and'))if(truthy(v))v=not();else lazy(not,['and','or','if','else']);return v;};
+ const not=()=>eat('not')?!truthy(not()):cmp();
+ const cmp=()=>{let a=add(),res=null;for(;;){const o=k[i]&&k[i].t!=='s'?k[i].v:'';
+  if(o==='is'){i++;const n=eat('not'),b=add();res=(res===null||res)&&(same(a,b)!==n);a=b;}
+  else if(o==='in'||(o==='not'&&k[i+1]&&k[i+1].v==='in')){const n=eat('not');i++;const b=cx.sess&&is('session')&&!(k[i+1]&&/^[.[]$/.test(k[i+1].v))?(i++,{keys:cx.sess}):add();if(!b||!b.keys)throw Error('in');res=(b.keys.includes(txtOf(a)))!==n;a=b;}
+  else if(['<','>','<=','>=','==','!='].includes(o)){i++;const b=add();const r=o==='=='?same(a,b):o==='!='?!same(a,b):(num(a),num(b),o==='<'?a<b:o==='>'?a>b:o==='<='?a<=b:a>=b);res=(res===null||res)&&r;a=b;}
+  else return res===null?a:res;}};
+ const add=()=>{let a=mul();for(;;){if(eat('+')){const b=mul();if(isS(a)&&isS(b))a=str(a.str+b.str);else if(isS(a)||isS(b))throw PyErr('TypeError');else a=num(a)+num(b);}else if(is('~')){i++;a=str(txtOf(a)+txtOf(mul()));}else if(eat('-'))a=num(a)-num(mul());else return a;}};
+ const mul=()=>{let a=un();for(;;){if(eat('*'))a=num(a)*num(un());else if(eat('//'))a=Math.floor(num(a)/num(un()));else if(eat('/'))a=num(a)/num(un());else if(eat('%')){const r=un();if(isS(a)){const ar=Array.isArray(r)?r.slice():[r];a=str(a.str.replace(/%[sd]/g,()=>txtOf(ar.shift())));}else{const b=num(r);a=((num(a)%b)+b)%b;}}else return a;}};
+ const un=()=>eat('-')?-num(un()):eat('+')?num(un()):post();
+ const skip=s0=>{i=s0;let d=0;while(i<k.length){if(d===0&&(is(',')||is(')')||is(']')||is('}')))return;if(is('(')||is('[')||is('{'))d++;if(is(')')||is(']')||is('}'))d--;i++;}};
+ const args=end=>{const a=[],kw={};while(!is(end)){if(k[i]&&k[i].t==='i'&&k[i+1]&&k[i+1].v==='='&&k[i+1].t==='o'){const n=k[i].v;i+=2;const s0=i;try{kw[n]=tern();}catch(e){if(e.py)throw e;kw[n]=undefined;skip(s0);}}else{const s0=i;try{a.push(tern());}catch(e){if(e.py)throw e;a.push(undefined);skip(s0);}}if(!eat(','))break;}need(end);return [a,kw];};
+ const fstr=t=>t.f?t.v.replace(/\{\{|\}\}|\{([^{}]+)\}/g,(m,e)=>e===undefined?m[0]:txtOf(pyEval(e.replace(/![rsa]$/,''),cx))):t.v;
+ const meth=(o,p)=>{i++;const [a]=args(')');if(isS(o)){if(p==='format'){let n=0;return str(o.str.replace(/\{(\d*)\}/g,(m,d)=>txtOf(a[d===''?n++:+d])));}if(p==='strip'||p==='lower'||p==='upper')return p==='strip'?str(o.str.trim()):str(p==='lower'?o.str.toLowerCase():o.str.toUpperCase());if(p==='split')return a[0]?o.str.split(a[0].str).map(str):[o];if(p==='startswith')return o.str.startsWith(txtOf(a[0]));if(p==='replace')return str(o.str.split(txtOf(a[0])).join(txtOf(a[1])));}if(o&&o.row&&p==='get')return txtOf(a[0]) in o.row?o.row[txtOf(a[0])]:a.length>1?a[1]:null;throw Error('meth');};
+ const post=()=>{let v,name=null;const t=k[i++];if(!t)throw Error('end');
+  if(t.t==='n')v=t.v;else if(t.t==='s'){let s=fstr(t);while(k[i]&&k[i].t==='s')s+=fstr(k[i++]);v=str(s);}
+  else if(t.v==='('){const [a]=args(')');v=a.length===1&&!(k[i-2]&&k[i-2].v===','&&k[i-2].t==='o')?a[0]:a;if(v===undefined)throw Error('undef');}
+  else if(t.v==='['){v=args(']')[0];}
+  else if(t.v==='{'){const row={};while(!is('}')){const a=tern();need(':');row[txtOf(a)]=tern();if(!eat(','))break;}need('}');v={row};}
+  else if(t.t==='i'){if(t.v==='True'||t.v==='true')v=true;else if(t.v==='False'||t.v==='false')v=false;else if(t.v==='None'||t.v==='none')v=null;else name=t.v;}
+  else throw Error('tok '+t.v);
+  const val=()=>{if(name===null)return v;if(!(name in cx.env)||cx.env[name]===undefined)throw Error('name '+name);const o=cx.env[name];name=null;return o;};
+  for(;;){
+   if(eat('.')){const p=k[i++].v;if(name!==null&&!(name in cx.env)){name+='.'+p;continue;}const o=val();if(is('('))v=meth(o,p);else if(o&&o.row&&p in o.row)v=o.row[p];else throw Error('attr');}
+   else if(is('(')&&name!==null&&k[i-1].t!=='s'){i++;const [a,kw]=args(')');v=cx.call(name,a,kw);name=null;if(v===undefined)throw Error('undef');}
+   else if(is('[')){i++;if(name!==null&&!(name in cx.env)){const [a]=args(']');v=cx.item?cx.item(name,a[0]):undefined;name=null;if(v===undefined)throw Error('item');continue;}const o=val();if(is(':')||(k[i+1]&&k[i+1].v===':')){const a=is(':')?0:num(tern());need(':');const b=is(']')?Infinity:num(tern());need(']');v=isS(o)?str(o.str.slice(a,b)):Array.isArray(o)?o.slice(a,b):undefined;if(v===undefined)throw Error('slice');continue;}
+    const [a]=args(']'),x=a[0];if(o===null)throw PyErr('TypeError');if(Array.isArray(o)&&typeof x==='number')v=o.at(x);else if(isS(o)&&typeof x==='number')v=str(o.str.at(x)||'');else if(o&&o.row&&isS(x)&&x.str in o.row)v=o.row[x.str];else throw Error('idx');if(v===undefined)throw Error('idx');}
+   else if(is('|')){i++;const f=k[i++].v;let o;try{o=val();}catch(e){if(f!=='default'&&f!=='d')throw e;o=undefined;}let a=[];if(is('(')){i++;a=args(')')[0];}
+    v=f==='length'||f==='count'?(Array.isArray(o)?o.length:isS(o)?o.str.length:o.len):f==='default'||f==='d'?(o===undefined||(a[1]&&!truthy(o))?(a.length?a[0]:str('')):o):f==='int'?(typeof o==='number'?o:parseInt(txtOf(o))||0):f==='string'?str(txtOf(o)):f==='upper'?str(txtOf(o).toUpperCase()):f==='lower'?str(txtOf(o).toLowerCase()):o;}
+   else break;}
+  return val();};
+ const v=tern();if(i<k.length){if(eat(',')){const a=[v];while(i<k.length){a.push(tern());if(!eat(','))break;}if(i<k.length)throw Error('tail');return a;}throw Error('tail');}return v;}
+/* програма: рядки з відступами, окремо кожна функція */
+function pyLines(code){const ls=[];let buf='';for(const l of code.replace(/\t/g,'    ').replace(/\r/g,'').split('\n')){buf=buf?buf+'\n'+l:l;if(!buf.trim()){buf='';continue;}
+  const bare=buf.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g,'').replace(/"[^"\n]*"|'[^'\n]*'/g,'');const d=(bare.match(/[([{]/g)||[]).length-(bare.match(/[)\]}]/g)||[]).length;
+  if(d>0||/'''|"""/.test(bare)||/\\$/.test(buf))continue;ls.push({n:buf.match(/^\s*/)[0].length,s:buf.trim().replace(/\\\n/g,' ')});buf='';}
+ if(buf.trim())ls.push({n:buf.match(/^\s*/)[0].length,s:buf.trim()});return ls;}
+function pyProg(code){const ls=pyLines(code),defs={};let deco=[];
+ for(let i=0;i<ls.length;i++){const s=ls[i].s;if(s[0]==='@'){deco.push(s);continue;}const m=/^(?:async\s+)?def\s+(\w+)\s*\(([\s\S]*?)\)\s*(?:->[^:]*)?:\s*([\s\S]*)$/.exec(s);if(!m){deco=[];continue;}
+  let j=i+1;while(j<ls.length&&ls[j].n>ls[i].n)j++;
+  const ps=m[2].split(',').map(x=>x.trim()).filter(x=>x&&x[0]!=='*').map(x=>{const q=/^(\w+)\s*(?::[^=]*)?(?:=\s*([\s\S]+))?$/.exec(x);return q?{n:q[1],d:q[2]}:null;}).filter(Boolean);
+  defs[m[1]]={ps,a:i+1,b:j,one:m[3],deco,name:m[1]};deco=[];}
+ return {ls,defs};}
+/* виконати функцію: cx.call відповідає за виклики, cx.unk означає «щось не зрозуміли», тоді вирішує запасна перевірка */
+function pyRun(prog,def,argv,cx,depth=0){const env={...(cx.glob||{})};
+ def.ps.forEach((p,k)=>{if(argv[k]!==undefined)env[p.n]=argv[k];else if(p.d!==undefined)try{env[p.n]=pyEval(p.d,{env:{},call:()=>undefined});}catch(e){}});
+ const outer=cx.call,me={env,item:cx.item,sess:cx.sess,steps:0,call:(n,a,kw)=>{if(prog.defs[n]&&depth<6){const d=prog.defs[n];const av=d.ps.map((p,k)=>p.n in kw?kw[p.n]:a[k]);const r=pyRun(prog,d,av,cx,depth+1);return r===undefined?null:r;}return outer(n,a,kw,env);}};
+ const {ls}=prog,ev=s=>pyEval(s,me);const RET={};let out=null;
+ const stmt=s=>{let m;if(m=s.match(/^return\b\s*([\s\S]*)$/)){out=null;if(m[1])try{out=ev(m[1]);}catch(e){if(e.py)throw e;cx.unk=true;out=undefined;}return RET;}
+  if(/^(?:pass|continue|break|global\b.*|import\b.*|from\b.*)$/.test(s))return;
+  if(/^print\b/.test(s)){try{ev(s);}catch(e){if(e.py)throw e;}return;}
+  if(m=s.match(/^raise\b/))throw PyErr('raise');
+  if(m=s.match(/^([A-Za-z_]\w*)\s*(?::\s*\w+\s*)?(\+|-|\*)?=(?!=)\s*([\s\S]+)$/)){try{const v=ev(m[3]);env[m[1]]=m[2]?ev(`${m[1]} ${m[2]} (${m[3]})`):v;}catch(e){if(e.py)throw e;delete env[m[1]];cx.skip=true;}return;}
+  try{ev(s);}catch(e){if(e.py)throw e;cx.unk=true;}};
+ const block=(a,b)=>{let i=a;while(i<b){if(++me.steps>400){cx.unk=true;return RET;}const {n,s}=ls[i];let j=i+1;while(j<b&&ls[j].n>n)j++;
+  const m=s.match(/^(if|elif|else|try|except|finally|with|for|while|def|class)\b([\s\S]*)$/);
+  if(!m){const r=stmt(s);if(r)return r;i=j;continue;}
+  /* ланцюжок гілок одного рівня */
+  const parts=[{s,a:i+1,b:j}];while(j<b&&ls[j].n===n&&/^(elif|else|except|finally)\b/.test(ls[j].s)&&m[1]!=='for'&&m[1]!=='while'){const q=j;j++;while(j<b&&ls[j].n>n)j++;parts.push({s:ls[q].s,a:q+1,b:j});}
+  const split=p=>{let d=0,q='';for(let x=0;x<p.s.length;x++){const c=p.s[x];if(q){if(c===q)q='';continue;}if(c==='"'||c==="'")q=c;else if('([{'.includes(c))d++;else if(')]}'.includes(c))d--;else if(c===':'&&d===0)return [p.s.slice(0,x),p.s.slice(x+1).trim()];}return [p.s,''];};
+  const run=p=>{const [,one]=split(p);if(one)for(const x of one.split(';')){const r=stmt(x.trim());if(r)return r;}return one?undefined:block(p.a,p.b);};
+  let r;
+  if(m[1]==='if'){for(const p of parts){const [h]=split(p),q=/^(if|elif|else)\b\s*([\s\S]*)$/.exec(h);if(!q)break;let c=q[1]==='else';if(!c)try{c=truthy(ev(q[2]));}catch(e){if(e.py)throw e;cx.unk=true;return RET;}if(c){r=run(p);break;}}}
+  else if(m[1]==='try'){const fin=parts.find(p=>/^finally\b/.test(p.s)),exs=parts.filter(p=>/^except\b/.test(p.s)),el=parts.find(p=>/^else\b/.test(p.s));let ret;try{r=run(parts[0]);if(!r&&el)r=run(el);}catch(e){if(!e.py||!exs.length||e.py==='abort')throw e;r=run(exs[0]);}ret=out;if(fin){const f=run(fin);if(f)r=f;else out=ret;}}
+  else if(m[1]==='with')r=run(parts[0]);
+  else if(m[1]==='for'||m[1]==='while'||m[1]==='class')cx.unk=true;
+  if(r)return r;i=j;}};
+ if(def.one)stmt(def.one);else block(def.a,def.b);return out;}
+/* true / false: порахували; null: не змогли порахувати, тоді вирішує запасний варіант */
+const tri=(v,fb)=>v===null||v===undefined?fb:v;
+
+/* ---------- база: множина лайків, над якою працює код учня ---------- */
+const U=7,P=11,sqlS=v=>isS(v)?v.str:null;
+function likeDB(rows){return {rows:rows.map(r=>r.slice()),pend:false,last:null,rc:0,done:0};}
+function likeSQL(db,q,args,direct){q=q.replace(/\s+/g,' ').trim().replace(/;$/,'');let n=0;const ar=args===undefined||args===null?[]:Array.isArray(args)?args:args.row?args:[args];
+ const val=x=>{x=x.trim();if(x==='?'){const v=ar[n++];if(v===undefined)throw PyErr('ProgrammingError');return isS(v)?+v.str:v;}if(x[0]===':'&&ar.row)return ar.row[x.slice(1)];if(/^\d+$/.test(x))return +x;throw Error('sql');};
+ const where=w=>{const c={};if(!w)return ()=>true;for(let p of w.split(/\s+AND\s+/i)){p=p.trim().replace(/^\(+|\)+$/g,'').trim();const m=/^(?:\w+\.)?(user_id|post_id)\s*={1,2}\s*(\?|:\w+|\d+)$/i.exec(p),r=m?null:/^(\?|:\w+|\d+)\s*={1,2}\s*(?:\w+\.)?(user_id|post_id)$/i.exec(p);if(!m&&!r)throw Error('sql');c[(m?m[1]:r[2]).toLowerCase()]=val(m?m[2]:r[1]);}return r=>(!('user_id' in c)||r[0]===c.user_id)&&(!('post_id' in c)||r[1]===c.post_id);};
+ const fin=()=>{if(Array.isArray(ar)&&ar.length!==n)throw PyErr('ProgrammingError');};
+ let m;
+ if(m=/^SELECT\s+EXISTS\s*\(\s*SELECT\s+.+?\s+FROM\s+likes(?:\s+(?:AS\s+)?(?!WHERE)\w+)?(?:\s+WHERE\s+(.+?))?\s*\)(?:\s+(?:AS\s+)?\w+)?$/i.exec(q)){const f=where(m[1]);fin();db.last=[[db.rows.some(f)?1:0]];return;}
+ if(m=/^SELECT\s+(.+?)\s+FROM\s+likes(?:\s+(?:AS\s+)?(?!WHERE|LIMIT)\w+)?(?:\s+WHERE\s+(.+?))?(?:\s+LIMIT\s+\d+)?$/i.exec(q)){const f=where(m[2]);fin();const r=db.rows.filter(f);db.last=/COUNT\s*\(/i.test(m[1])?[[r.length]]:r.map(x=>x.slice());return;}
+ if(m=/^INSERT\s+(?:(OR\s+IGNORE|OR\s+REPLACE)\s+)?INTO\s+likes\s*(?:\(([^)]*)\))?\s*VALUES\s*\(([^)]*)\)$/i.exec(q)){const cs=m[2]?m[2].split(',').map(x=>x.trim().toLowerCase()):['user_id','post_id'],vs=m[3].split(',').map(val);fin();if(cs.length!==vs.length)throw PyErr('OperationalError');const r=[vs[cs.indexOf('user_id')],vs[cs.indexOf('post_id')]];
+  if(db.rows.some(x=>x[0]===r[0]&&x[1]===r[1])){db.rc=0;if(m[1])return;throw PyErr('IntegrityError');}db.rows.push(r);db.rc=1;db.done++;db.pend=direct;return;}
+ if(m=/^DELETE\s+FROM\s+likes(?:\s+WHERE\s+(.+))?$/i.exec(q)){const f=where(m[1]);fin();const b=db.rows.length;db.rows=db.rows.filter(x=>!f(x));db.rc=b-db.rows.length;if(db.rc){db.done++;db.pend=direct;}return;}
+ throw Error('sql');}
+const dbCall=(cx,db)=>(n,a,kw,env)=>{const f=n.split('.').pop();
+ if(f==='execute'){const q=sqlS(a[0]);if(q===null)throw Error('sql');likeSQL(db,q,a.length>1?a[1]:kw.params,/\./.test(n));cx.glob['cursor.rowcount']=env['cursor.rowcount']=db.rc;return null;}
+ if(f==='fetchone')return db.last&&db.last.length?db.last.shift():null;if(f==='fetchall')return db.last||[];
+ if(f==='commit'){db.pend=false;return null;}if(f==='rollback'){return null;}
+ if(f==='open_db'||f==='close_db'||f==='close')return null;if(n==='sqlite3.connect'||f==='cursor')return {row:{}};
+ if(f==='len'&&Array.isArray(a[0]))return a[0].length;if(f==='bool')return truthy(a[0]);if(f==='int'&&typeof a[0]==='number')return a[0];
+ return undefined;};
+const pick=(d,vals)=>d.ps.map((p,k)=>/post/i.test(p.n)?vals.post:/user|me\b|who|uid|login/i.test(p.n)?vals.user:k===0?vals.user:vals.post);
+/* toggle_like: чи перемикає лайк і чи не чіпає чужі. {ok,saved,why} або null */
+function toggleRun(code,has){const pr=pyProg(code),d=pr.defs.toggle_like;if(!d)return null;
+ const other=[[U,12],[8,P]],db=likeDB(has?[...other,[U,P]]:other),cx={glob:{}};cx.call=dbCall(cx,db);
+ try{pyRun(pr,d,pick(d,{user:U,post:P}),cx);}catch(e){if(!e.py)return null;return {crash:e.py};}
+ if(cx.unk||cx.skip)return null;const set=db.rows.map(r=>r.join()).sort().join(' '),want=(has?other:[...other,[U,P]]).map(r=>r.join()).sort().join(' ');
+ return {ok:set===want,saved:!db.pend,n:db.done};}
+const tgl=(has,what)=>F(c=>{const r=toggleRun(c,has);if(r===null)return has?/DELETE\s+FROM\s+likes[\s\S]*WHERE[\s\S]*user_id[\s\S]*post_id|DELETE\s+FROM\s+likes[\s\S]*WHERE[\s\S]*post_id[\s\S]*user_id/i.test(c)&&/\b(if|except)\b/.test(c):/INSERT\s+(?:OR\s+\w+\s+)?INTO\s+likes/i.test(c);return !!r.ok;});
+const savedOK=F(c=>{const rs=[toggleRun(c,true),toggleRun(c,false)];if(rs.some(r=>r===null))return /(^|[^.\w])execute\s*\(\s*[^)]*(?:INSERT|DELETE)|commit\s*\(/im.test(c);return rs.every(r=>r.crash||r.saved)&&rs.some(r=>!r.crash);});
+
+/* ---------- SQL стрічки: колонки, підзапити, порядок знаків питання ---------- */
+const KWD='(?!WHERE\\b|ON\\b|USING\\b|JOIN\\b|LEFT\\b|INNER\\b|ORDER\\b|GROUP\\b|LIMIT\\b|AND\\b|AS\\b)';
+const aliases=(q,t)=>{const r=new Set([t]);for(const m of q.matchAll(new RegExp('(?:FROM|JOIN)\\s+'+t+'\\b(?:\\s+(?:AS\\s+)?'+KWD+'(\\w+))?','gi')))if(m[1])r.add(m[1].toLowerCase());return r;};
+/* виконати функцію, що дістає пости, і забрати її запит */
+function sqlRun(code,name,vals){const pr=pyProg(code),d=pr.defs[name];if(!d)return null;let got=null;const cx={glob:{POSTS_PER_PAGE:5}};
+ cx.call=(n,a,kw)=>{const f=n.split('.').pop();if(f==='execute'){const q=sqlS(a[0]);if(q===null)throw Error('q');if(/FROM\s+posts/i.test(q))got={q,a:a.length>1?a[1]:kw.params===undefined?[]:kw.params};return null;}
+  if(f==='fetchall')return [];if(f==='fetchone')return null;if(f==='open_db'||f==='close_db'||f==='close'||f==='commit')return null;if(f==='max'||f==='min')return Math[f](...(Array.isArray(a[0])?a[0]:a));return undefined;};
+ const av=d.ps.map((p,k)=>p.n in vals?vals[p.n]:vals.pos&&vals.pos[k]);
+ try{pyRun(pr,d,av,cx);}catch(e){}return got&&{...got,d};}
+function sqlText(code,name){const r=sqlRun(code,name,{page:3});if(r)return r.q;const i=code.search(new RegExp('def\\s+'+name+'\\b'));const c=i<0?code:code.slice(i).split(/\n(?=def\s|@app)/)[0];const m=[...c.matchAll(/"""([\s\S]*?)"""|'''([\s\S]*?)'''|"((?:\\.|[^"\\\n])*)"|'((?:\\.|[^'\\\n])*)'/g)].map(x=>x[1]??x[2]??x[3]??x[4]).filter(x=>/FROM\s+posts/i.test(x));return m[0]||'';}
+/* колонки зовнішнього SELECT */
+function cols(q){const s=/\bSELECT\b/i.exec(q);if(!s)return [];const r=[];let d=0,b=s.index+6,i=b;for(;i<q.length;i++){const c=q[i];if(c==='(')d++;else if(c===')')d--;else if(d===0&&c===','){r.push(q.slice(b,i).trim());b=i+1;}else if(d===0&&/^\bFROM\b/i.test(q.slice(i,i+5))&&/\s|\)/.test(q[i-1]))break;}
+ r.push(q.slice(b,i).trim());return r;}
+const colOf=(q,a)=>cols(q).find(c=>new RegExp('(?:^|[\\s)])["\'`\\[]?'+a+'["\'`\\]]?$','i').test(c));
+/* лайки прив'язані саме до цього поста: з одного боку таблиця posts, з іншого likes */
+function corr(x,q){const Ps=aliases(q,'posts'),Ls=aliases(q,'likes');for(const m of x.matchAll(/(?:(\w+)\.)?post_id\s*={1,2}\s*(?:(\w+)\.)?post_id/gi)){const a=m[1]&&m[1].toLowerCase(),b=m[2]&&m[2].toLowerCase();const isP=v=>v&&Ps.has(v),isL=v=>!v||Ls.has(v);if((isP(a)&&isL(b))||(isP(b)&&isL(a)))return true;}
+ return /post_id\s+IN\s*\(\s*SELECT\s+(?:\w+\.)?post_id\s+FROM\s+likes\b/i.test(x);}
+const viaJoin=q=>/LEFT\s+(?:OUTER\s+)?JOIN\s+likes\b/i.test(q)&&/GROUP\s+BY/i.test(q)&&corr(q,q);
+const cntCol=n=>F(c=>{const q=sqlText(c,n),x=colOf(q,'likes_count');if(!x)return /LEFT\s+JOIN\s*\(\s*SELECT[\s\S]*COUNT[\s\S]*FROM\s+likes[\s\S]*GROUP\s+BY/i.test(q)&&/likes_count/i.test(q);
+ if(!/COUNT\s*\(|\bSUM\s*\(/i.test(x))return /likes_count/i.test(x)&&/JOIN\s*\(\s*SELECT[\s\S]*COUNT[\s\S]*FROM\s+likes/i.test(q);return /\bFROM\s+likes\b/i.test(x)?corr(x,q):viaJoin(q)&&/COUNT\s*\(\s*(?:DISTINCT\s+)?\w+\.\w+/i.test(x);});
+const cntName=n=>F(c=>/likes_count/i.test(sqlText(c,n)));
+const commas=n=>F(c=>{const cs=cols(sqlText(c,n));return cs.length>0&&cs.every(x=>x&&!/^(?!EXISTS\b|NOT\b|COALESCE\b|IFNULL\b|COUNT\b|CASE\b|IIF\b|MAX\b)[\w.*]+\s*\(\s*SELECT|^(?!NOT\b|CASE\b)[\w.*]+\s+EXISTS\b/i.test(x));});
+const likedCol=n=>F(c=>{const q=sqlText(c,n),x=colOf(q,'liked');if(!x)return false;return /user_id/i.test(x)&&/likes|\b\w+\.user_id/i.test(x)&&/user_id\s*(?:={1,2}|IS)\s*(?:\?|:\w+|\{|\d)|(?:\?|:\w+)\s*={1,2}\s*(?:\w+\.)?user_id/i.test(x)&&(corr(x,q)||viaJoin(q))||/LEFT\s+JOIN\s+likes[\s\S]*user_id\s*=\s*(?:\?|:\w+)/i.test(q)&&corr(q,q);});
+/* які значення реально стають на місце знаків питання */
+function binds(q,a){if(a&&a.row)return null;const ar=a===undefined||a===null?[]:Array.isArray(a)?a:[a],Ls=aliases(q,'likes'),r=[];let n=0;
+ for(const m of q.matchAll(/\?|:\w+|\b\d+\b/g)){const b=q.slice(0,m.index),e=q.slice(m.index+m[0].length);if(m[0][0]===':')return null;const v=m[0]==='?'?ar[n++]:+m[0];let d=0;for(const c of b)d+=c==='('?1:c===')'?-1:0;
+  let k=null,u=/(?:(\w+)\.)?user_id\s*(?:={1,2}|IS)\s*$/i.exec(b)||/^\s*={1,2}\s*(?:(\w+)\.)?user_id/i.exec(e);if(u)k=u[1]?(Ls.has(u[1].toLowerCase())?'me':'own'):d>0?'me':'own';else if(/LIMIT\s+$/i.test(b))k=/^\s*,/.test(e)?'off':'lim';else if(/OFFSET\s+$/i.test(b))k='off';else if(/LIMIT\s+(?:\?|\d+)\s*,\s*$/i.test(b))k='lim';if(k)r.push([k,v]);}
+ return {r,extra:n!==ar.length};}
+const bindOK=(n,vals,want)=>F(c=>{const r=sqlRun(c,n,vals(c));if(!r)return true;const b=binds(r.q,r.a);if(!b)return true;if(b.extra)return false;if(b.r.some(([,v])=>v===undefined))return b.r.every(([k,v])=>v===undefined||want[k]===undefined||v===want[k]);return b.r.some(([k])=>k==='me')&&b.r.every(([k,v])=>want[k]===undefined||v===want[k]);});
+/* другий параметр може називатися як завгодно */
+const extraPar=(c,n,own)=>{const d=pyProg(c).defs[n];return d?d.ps.filter(p=>!own.test(p.n)).map(p=>p.n):[];};
+const feedVals=c=>({page:3,...Object.fromEntries(extraPar(c,'get_feed',/^(page|p|cat|category\w*|limit|offset)$/i).map(n=>[n,77])),pos:[3,77]});
+const userVals=c=>{const d=pyProg(c).defs.get_user_posts;const ps=d?d.ps.map(p=>p.n):[];return {pos:ps.map((_,k)=>k===0?21:77)};};
+
+/* ---------- маршрути ---------- */
+const REF='http://127.0.0.1:5000/?page=2';
+function viewRun(code,find,{user=U,exists=true,login=21}={}){const pr=pyProg(code),d=Object.values(pr.defs).find(find);if(!d)return null;const log=[],cx={glob:{'request.referrer':str(REF),'request.method':str('POST'),session:undefined,'g.user_id':undefined}};cx.sess=user===null?[]:['user_id'];delete cx.glob.session;delete cx.glob['g.user_id'];
+ const row=id=>({row:{user_id:id,login:str('olya'),name:str('Оля'),post_id:P,title:str('т')}});
+ cx.item=(n,k)=>{const s=k&&k.str;if(n==='session'){if(s!=='user_id')return undefined;if(user===null)throw PyErr('KeyError');return user;}return undefined;};
+ cx.call=(n,a,kw)=>{const f=n.split('.').pop();
+  if(n==='session.get')return a[0]&&a[0].str==='user_id'?(user===null?(a.length>1?a[1]:null):user):undefined;
+  if(n==='request.args.get')return a[0]&&a[0].str==='page'?2:null;if(n==='request.headers.get')return /refer/i.test(txtOf(a[0]))?str(REF):null;
+  if(f==='get_user')return a[0]===null||(a[0]===undefined&&user===null)?null:row(user);if(f==='get_user_by_login')return login?row(login):null;
+  if(f==='get_post'){return exists&&(a[0]===P||isS(a[0])&&+a[0].str===P||kw.post_id===P)?row(21):null;}
+  if(f==='abort')throw Object.assign(PyErr('abort'),{code:a[0]});
+  if(f==='url_for'){const an=kw._anchor;return {url:txtOf(a[0]),str:'/'+txtOf(a[0])+(an?'#'+txtOf(an):'')};}
+  if(f==='redirect'){return {redir:a[0]===undefined?undefined:a[0]};}
+  if(f==='render_template'){log.push(['tpl',a,kw]);return {row:{}};}
+  if(f==='str')return str(txtOf(a[0]));if(f==='int')return typeof a[0]==='number'?a[0]:+txtOf(a[0]);if(f==='flash')return null;if(f==='count_posts')return 15;
+  if(f==='session.clear'||n==='session.clear')return null;if(['max','min'].includes(f)&&a.every(x=>typeof x==='number'))return Math[f](...a);
+  if(['toggle_like','get_feed','get_user_posts'].includes(f)){log.push([f,a,kw]);return f==='toggle_like'?null:[];}
+  return undefined;};
+ let out=null,err=null;const args=d.ps.map(p=>/login|name/i.test(p.n)?str('olya'):P);
+ try{out=pyRun(pr,d,args,cx);}catch(e){if(!e.py)return null;err=e;}
+ return {out,err,log,unk:!!cx.unk,d};}
+const LR=/route\s*\(\s*(['"])\/post\/like\/<(?:int:)?(\w+)>\/?\1|\.post\s*\(\s*(['"])\/post\/like\/<(?:int:)?(\w+)>\/?\3/;
+const isLike=d=>d.deco.some(x=>LR.test(x));
+const findLike=c=>{const pr=pyProg(c);const k=Object.values(pr.defs);return k.find(isLike)||k.find(d=>/like/i.test(d.name)&&d.name!=='toggle_like');};
+const likeView=(c,o)=>{const d=findLike(c);return d?viewRun(c,x=>x.name===d.name,o):null;};
+const locOf=r=>{const v=r&&r.out&&r.out.redir;return v===undefined||v===null?null:isS(v)?v.str:null;};
+const bound=(call,def,want)=>{const [,a,kw]=call,ps=def?def.ps.map(p=>p.n):null;return want.every(([re,k,v])=>{const n=ps?ps.findIndex(p=>re.test(p)):-1;const kn=Object.keys(kw).find(x=>re.test(x));const g=kn?kw[kn]:n>=0?a[n]:a[k];return isS(g)?+g.str===v:g===v;});};
+const routeOK=F(c=>LR.test(c));
+const onlyPost=F(c=>{const d=findLike(c);const s=d?d.deco.join('\n'):c;if(/\.post\s*\(/.test(s))return true;const m=/methods\s*=\s*[[({]([^\])}]*)[\])}]/.exec(s);return !!m&&/['"]POST['"]/i.test(m[1])&&!/GET/i.test(m[1]);});
+const guestOK=F(c=>{const r=likeView(c,{user:null});if(!r)return false;if(r.unk)return /redirect\s*\([^)]*auth/.test(c);const l=locOf(r);return !!l&&/auth/.test(l)&&!r.log.some(x=>x[0]==='toggle_like');});
+const togOK=F((c,all)=>{const r=likeView(c,{});if(!r)return false;const t=r.log.find(x=>x[0]==='toggle_like');if(!t)return r.unk&&/toggle_like\s*\(\s*(?:user_id\s*=\s*)?(?:user_id|session|user|me)\b[\s\S]*?post_id/.test(c);return bound(t,null,[[/user|me\b/i,0,U],[/post/i,1,P]]);});
+const missOK=F(c=>{const r=likeView(c,{exists:false});if(!r)return false;if(r.unk)return /abort\s*\(\s*404/.test(c);return !r.log.some(x=>x[0]==='toggle_like')&&(!!r.err&&r.err.py==='abort'||!!locOf(r)||isS(r.out)||Array.isArray(r.out));});
+const backOK=F(c=>{const r=likeView(c,{});if(!r)return false;const l=locOf(r);if(l===null)return r.unk&&/redirect\s*\([\s\S]*(?:referrer|Referer)/.test(c);return l.startsWith(REF);});
+const anchorOK=F(c=>{const r=likeView(c,{});if(!r)return false;const l=locOf(r);if(l===null)return r.unk&&/redirect\s*\([\s\S]*#post-/.test(c);return l===REF+'#post-'+P;});
+const feedMe=F((c,all)=>{const r=viewRun(c,d=>/get_feed\s*\(/.test(bodyOf(c,d)));if(!r)return /get_feed\s*\([^)]*,\s*[^)]*(?:user|session|me\b)/.test(c);const t=r.log.find(x=>x[0]==='get_feed');if(!t)return /get_feed\s*\([^)]*,\s*[^)]*(?:user|session|me\b)/.test(c);const def=all&&all[0]?pyProg(all[0]).defs.get_feed:null;const ps=def?def.ps.map(p=>p.n):['page','me'],v={};t[1].forEach((x,k)=>v[ps[k]||k]=x);Object.assign(v,t[2]);const pg='page' in v?v.page:v[ps[0]];return pg===2&&Object.entries(v).some(([k,x])=>k!=='page'&&x===U);});
+function bodyOf(c,d){const pr=pyProg(c);const e=pr.defs[d.name];return e?(e.one||'')+pr.ls.slice(e.a,e.b).map(l=>l.s).join('\n'):'';}
+const profRun=(c,o)=>viewRun(c,d=>/get_user_posts\s*\(/.test(bodyOf(c,d)),o);
+const profMe=F((c,all)=>{const r=profRun(c,{}),t=r&&r.log.find(x=>x[0]==='get_user_posts');if(!t)return /get_user_posts\s*\(\s*user[\s\S]*?,[\s\S]*?(?:session|me\b|user_id)/.test(c);const v=[...t[1],...Object.values(t[2])];return v[0]===21&&v.includes(U)||t[2].user_id===21&&v.includes(U);});
+const profGuest=F(c=>{const r=profRun(c,{user:null});if(!r)return true;return !(r.err&&r.err.py==='KeyError')&&!(r.err&&r.err.py==='TypeError');});
+
+/* ---------- шаблон: намалювати картку для конкретного поста ---------- */
+function jRender(t,row){const mc=/\{%-?\s*macro\s+\w+\s*\(\s*(\w+)/.exec(t);const nm=mc?mc[1]:(/(\w+)(?:\[\s*['"](?:likes_count|post_id|title)['"]\s*\]|\.(?:likes_count|post_id|title)\b)/.exec(t)||[])[1]||'post';
+ const env={[nm]:{row:{name:str('Оля'),login:str('olya'),title:str('Заголовок'),text:str('Текст'),datetime:str('2026-12-22 10:00:00'),category_name:str('web'),image:null,user_id:21,...row}},session:{row:{user_id:U}}};
+ const cx={env,call:(n,a,kw)=>{if(n==='url_for'){const v=Object.values(kw).find(x=>x!==undefined);return str((/like/i.test(txtOf(a[0]))?'/post/like/':'/'+txtOf(a[0])+'/')+txtOf(v));}return undefined;}};
+ const ev=s=>pyEval(s,cx);let out='';const st=[];const on=()=>st.every(x=>x.on);
+ for(const m of t.matchAll(/\{%-?([\s\S]*?)-?%\}|\{\{-?([\s\S]*?)-?\}\}|(?:(?!\{%|\{\{)[\s\S])+/g)){
+  if(m[1]!==undefined){const s=m[1].trim();let q;if(q=/^if\b([\s\S]*)$/.exec(s)){let v=false;if(on())try{v=truthy(ev(q[1]));}catch(e){v=false;}st.push({k:'if',on:v,was:v});}
+   else if(q=/^elif\b([\s\S]*)$/.exec(s)){const x=st[st.length-1];if(x&&x.k==='if'){if(x.was)x.on=false;else{let v=false;try{v=truthy(ev(q[1]));}catch(e){}x.on=x.was=v;}}}
+   else if(s==='else'){const x=st[st.length-1];if(x&&x.k==='if')x.on=!x.was;else if(x)x.on=false;}
+   else if(/^for\b/.test(s))st.push({k:'for',on:true});else if(/^end(if|for)\b/.test(s))st.pop();
+   else if((q=/^set\s+(\w+)\s*=\s*([\s\S]+)$/.exec(s))&&on())try{env[q[1]]=ev(q[2]);}catch(e){}}
+  else if(on()){if(m[2]!==undefined){try{out+=txtOf(ev(m[2].trim()));}catch(e){out+='\u0000';}}else out+=m[0];}}
+ return out;}
+const btnOf=h=>{for(const m of h.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi))return {at:m[1],tx:m[2],i:m.index};return null;};
+const cardB=(t,row)=>btnOf(jRender(t,{post_id:P,likes_count:4,liked:0,...row}));
+const classOf=b=>((/class\s*=\s*(["'])([\s\S]*?)\1/.exec(b.at)||[])[2]||'').split(/\s+/);
+const hasBtn=F(t=>!!cardB(t));
+const btnNum=F(t=>[4,0,31].every(n=>{const b=cardB(t,{likes_count:n});return !!b&&new RegExp('(?:^|\\D)'+n+'(?:\\D|$)').test(b.tx.replace(/&#?\w+;/g,''));}));
+const inMac=F(t=>{const e=t.search(/\{%-?\s*endmacro/),b=t.search(/<button\b/);const s=t.search(/\{%-?\s*macro\b/);return e<0||(b>s&&b<e);});
+const formOf=t=>{const h=jRender(t,{post_id:P,likes_count:4,liked:0});for(const m of h.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi))if(/<button|<input/i.test(m[2]))return {at:m[1],b:m[2]};return null;};
+const formPost=F(t=>{const f=formOf(t);return !!f&&/method\s*=\s*["']?\s*post\b/i.test(f.at);});
+const formAct=F(t=>{const f=formOf(t);return !!f&&new RegExp('action\\s*=\\s*["\']?/post/like/'+P+'/?(?:["\'\\s]|$)').test(f.at);});
+const formBtn=F(t=>{const f=formOf(t),b=f&&btnOf(f.b);return !!b&&/4/.test(b.tx)&&!/type\s*=\s*["']?(?:button|reset)/i.test(b.at);});
+const clsMine=F(t=>{const b=cardB(t,{liked:1});return !!b&&classOf(b).includes('btn-danger')&&!classOf(b).includes('btn-outline-danger');});
+const clsNot=F(t=>{const b=cardB(t,{liked:0});return !!b&&!classOf(b).includes('btn-danger');});
+const idOK=F(t=>new RegExp('\\bid\\s*=\\s*(["\']?)post-'+P+'\\1[\\s>]').test(jRender(t,{post_id:P,likes_count:4,liked:0})));
+
+/* ---------- таблиця ---------- */
+function tblBody(c){const m=/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["'`[]?likes["'`\]]?\s*\(/i.exec(c);if(!m)return null;let d=1,i=m.index+m[0].length,b=i;for(;i<c.length&&d>0;i++)d+=c[i]==='('?1:c[i]===')'?-1:0;return {b:c.slice(b,i-1),at:m.index,head:m[0]};}
+const TB=f=>F(c=>{const t=tblBody(c);return !!t&&f(t.b,t,c);});
+const refs=t=>new RegExp('REFERENCES\\s+["\'`]?'+t+'\\b["\'`]?(?:\\s*\\([^)]*\\))?([^,)]*)','i');
+
+const C=[
+ [['Створюється таблиця likes',TB(()=>true)],['Повторний запуск не ламає сайт (IF NOT EXISTS)',TB((b,t)=>/IF\s+NOT\s+EXISTS/i.test(t.head))],['Є поля user_id і post_id',TB(b=>/(?:^|,)\s*["'`[]?user_id\b/i.test(b)&&/(?:^|,)\s*["'`[]?post_id\b/i.test(b))],
+  ['Одна людина лайкає пост лише раз (правило на пару полів)',TB(b=>/(?:UNIQUE|PRIMARY\s+KEY)\s*\(\s*["'`]?(?:user_id["'`]?\s*,\s*["'`]?post_id|post_id["'`]?\s*,\s*["'`]?user_id)["'`]?\s*\)/i.test(b)&&!/_id["'`]?\s+INTEGER[^,]*\bUNIQUE\b/i.test(b))],
+  ['Поля пов\'язані з users і posts',TB(b=>refs('users').test(b)&&refs('posts').test(b))],['Разом з постом зникають і його лайки (ON DELETE CASCADE)',TB(b=>{const m=refs('posts').exec(b);return !!m&&/ON\s+DELETE\s+CASCADE/i.test(m[1]);})],
+  ['Таблиця створюється до close_db()',F(c=>{const t=tblBody(c);if(!t)return false;const f=c.lastIndexOf('def ',t.at),e=c.slice(t.at).search(/\n(?=def\s|@|if\s+__name__)/),b=c.slice(f<0?0:f,e<0?undefined:t.at+e),i=t.at-(f<0?0:f);return !/^[ ]*close_db\s*\(/m.test(b.slice(0,i));})],
+  ['main.py викликає create_tables()',F(c=>{const m=/^[ \t]*(?:\w+\.)?create_tables\s*\(\s*\)/m.exec(c);if(!m)return false;const r=c.search(/\bapp\.run\s*\(/);return r<0||m.index<r;})]],
+ [['Рахуються лайки саме цього поста',cntCol('get_feed')],['Колонка називається likes_count',cntName('get_feed')],['Коми між колонками на місці',commas('get_feed')],
+  ['У картці є кнопка',hasBtn],['У кнопці число лайків цього поста',btnNum],['Кнопка всередині макроса',inMac]],
+ [['Функція <b>toggle_like</b>',/def\s+toggle_like\s*\(\s*\w+[^,)]*,\s*\w+/],['Лайка немає: додає рівно один рядок',tgl(false)],['Лайк є: прибирає його й не чіпає чужі',tgl(true)],['Зміни зберігаються в базі',savedOK]],
+ [['Маршрут /post/like/ з номером поста',routeOK],['Приймає тільки POST',onlyPost],['Гостя відправляє на вхід',guestOK],['Неіснуючий пост не лайкається (404)',missOK],['Викликає toggle_like: спершу хто, потім який пост',togOK],['Повертає на ту сторінку, звідки прийшли',backOK],
+  ['Кнопка у формі з method="POST"',formPost],['Форма веде на /post/like/ з номером поста',formAct],['Кнопка з числом лайків усередині форми',formBtn]],
+ [['У get_feed є ще один параметр: хто дивиться',F(c=>extraPar(c,'get_feed',/^(page|p|cat|category\w*|limit|offset)$/i).length>0)],['Колонка liked: чи є мій лайк на цьому пості',likedCol('get_feed')],['Лічильник likes_count лишився',cntCol('get_feed')],['Коми між колонками на місці',commas('get_feed')],['Числа йдуть у тому ж порядку, що й знаки питання',bindOK('get_feed',feedVals,{me:77,own:77,lim:5,off:10})],
+  ['index() передає в get_feed сторінку і хто дивиться',feedMe],
+  ['Мій лайк: кнопка закрашена (btn-danger)',clsMine],['Мого лайка немає: кнопка контурна',clsNot],['Число лайків на місці',btnNum]],
+ [['Функція get_user_posts має параметр: хто дивиться',F(c=>{const d=pyProg(c).defs.get_user_posts;return !!d&&d.ps.length>1;})],['Рахуються лайки поста: likes_count',cntCol('get_user_posts')],['Є колонка liked',likedCol('get_user_posts')],['Коми між колонками на місці',commas('get_user_posts')],['Числа йдуть у тому ж порядку, що й знаки питання',bindOK('get_user_posts',userVals,{me:77,own:21})],
+  ['Профіль передає в get_user_posts, хто дивиться',profMe],['Профіль відкривається і гостю',profGuest],
+  ['Після лайка адреса закінчується на #post- і номер поста',anchorOK],
+  ['У картки є id: post- і номер поста',idOK]]];
+const CPM=[
+ [{f:'db_scripts.py',d:'функція create_tables',ix:[0,1,2,3,4,5,6]},{f:'main.py',d:'рядок з app = Flask і те, що ти додав під ним',ix:[7]}],
+ [{f:'db_scripts.py',d:'функція get_feed',ix:[0,1,2]},{f:'templates/macros.html',d:'увесь файл',ix:[3,4,5]}],
+ [{f:'db_scripts.py',d:'твоя функція toggle_like',ix:[0,1,2,3]}],
+ [{f:'main.py',d:'новий маршрут разом з @app.route',ix:[0,1,2,3,4,5]},{f:'templates/macros.html',d:'увесь файл',ix:[6,7,8]}],
+ [{f:'db_scripts.py',d:'функція get_feed',ix:[0,1,2,3,4]},{f:'main.py',d:'функція index()',ix:[5]},{f:'templates/macros.html',d:'увесь файл',ix:[6,7,8]}],
+ [{f:'db_scripts.py',d:'функція get_user_posts',ix:[0,1,2,3,4]},{f:'main.py',d:'функція user_profile',ix:[5,6]},{f:'main.py',d:'маршрут лайка',ix:[7]},{f:'templates/macros.html',d:'увесь файл',ix:[8]}]];
+const codesOf=i=>{const c=S.code[i];return Array.isArray(c)?c:typeof c==='string'?[c]:[];};
+const HN=i=>M[i].h.length+1;
+/* підказки за таймером: перша через 3 хв після відкриття місії, далі кожні 2 хв */
+const UL=[180,300,420];
+const remain=(i,lvl)=>S.done.includes(i)||!S.t0[i]?0:Math.max(0,Math.ceil(UL[Math.min(lvl,UL.length-1)]-(Date.now()-S.t0[i])/1000));
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const clean=c=>(c||'').replace(/\{#[\s\S]*?#\}|<!--[\s\S]*?-->/g,'').replace(/(^|\s)(?:#|--\s).*$/gm,'$1');
+function runPart(i,k,code,all){const plain=clean(code);return CPM[i][k].ix.map(n=>{const [l,re,neg]=C[i][n];let ok=false;try{ok=re.test(plain,all);}catch(e){}return {l,ok:neg?!ok:ok};});}
+function checkParts(i,codes){const all=codes.map(clean);return CPM[i].map((pt,k)=>{const c=codes[k]||'';return c.trim().length<13?{short:1,r:[{l:'Тут порожньо або замало коду. Встав потрібний шматок з цього файлу',ok:false}]}:{r:runPart(i,k,c,all)};});}
+function partRes(x){return x.short?`<li class="n"><span class="ic2">✗</span><span>${x.r[0].l}</span></li>`:resHTML(x.r);}
+function resHTML(r){return r.map(x=>`<li class="${x.ok?'y':'n'}"><span class="ic2">${x.ok?'✓':'✗'}</span><span>${x.l}${x.ok?'':': поки не бачу'}</span></li>`).join('');}
+function hintHTML(i,lvl){const m=M[i];return m.h.slice(0,Math.min(lvl,m.h.length)).map(x=>`<p>${x}</p>`).join('');}
+function hintLbl(i,lvl){const n=HN(i);if(lvl>=n)return 'Підказок більше немає';const base=lvl===n-1?'«Було → стало»':`Підказка ${lvl+1} з ${n}`,w=remain(i,lvl);return w>0?`${base} через ${mmss(w)}`:base;}
+const HCOST='Спершу спробуй сам. Підказки відкриваються поступово: перша через 3 хвилини, наступні кожні 2.';
+const N=M.length,rail=$('#rail'),mc=$('#mcard');
+let hintLvl=0;
+const LOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function isOpen(i){for(let j=0;j<i;j++)if(!S.done.includes(j))return false;return true;}
+function firstTodo(){for(let j=0;j<N;j++)if(!S.done.includes(j))return j;return N-1;}
+function drawRail(){rail.innerHTML=M.map((m,i)=>{const ok=S.done.includes(i),op=isOpen(i);return `<button type="button" role="tab" aria-selected="${i===S.cur}" class="${i===S.cur?'cur ':''}${ok?'ok':''}${op?'':' lk'}" data-m="${i}"><span class="st">${ok?'✓':op?i+1:LOCK}</span><span class="lbl">${op?m.t:'Місія '+(i+1)}</span></button>`;}).join('');}
+function drawCard(){const m=M[S.cur],i=S.cur,ok=S.done.includes(i);hintLvl=S.hint[i]||0;
+ if(!ok&&codesOf(i).some(c=>c&&c.trim()))S.sub[i]=checkParts(i,codesOf(i)).every(x=>!x.short&&x.r.every(y=>y.ok));
+ mc.classList.remove('enter');void mc.offsetWidth;mc.classList.add('enter');
+ if(!isOpen(i)){const t=firstTodo();
+  mc.innerHTML=`<div class="mhead"><span class="pill">Місія ${i+1} з ${N}</span></div>
+<div class="locked"><div class="bot">${robot('think')}</div><div><h3>Поки закрито</h3><p class="goal">Ця місія відкриється, коли виконаєш попередні. Зараз на черзі місія ${t+1}: «${M[t].t}».</p>
+<div class="acts2"><button class="btn pri" type="button" id="bGo">До місії ${t+1}</button></div></div></div>`;return;}
+ if(!ok&&!S.t0[i]){S.t0[i]=Date.now();save();}
+ mc.innerHTML=`<div class="mhead"><span class="pill">Місія ${i+1} з ${N}</span>${ok?'<span class="pill" style="background:var(--mint)">Виконано</span>':''}</div>
+<h3>${m.t}</h3><p class="goal">${m.g}</p>
+${learnHTML(i)}
+<div class="files">${m.f.map(f=>`<span class="file">${f}</span>`).join('')}</div>
+<ol class="steps">${m.s.map(x=>`<li>${x}</li>`).join('')}</ol>
+${styHTML(i)}
+<div class="check"><b>Як перевірити.</b> ${m.c}</div>
+<div class="sub" id="sub"><div class="minih"><b>Здай код</b><span>${CPM[i].length>1?`Тут ${CPM[i].length} файли: встав код з кожного у своє поле.`:'Встав свій код.'} Сторінка перевірить, чи є все потрібне.</span></div>
+${CPM[i].map((pt,k)=>`<div class="part"><div class="plab"><span class="file">${pt.f}</span><span>${pt.d}</span></div><textarea class="pcode${pt.ix.length===1?' one':''}" data-p="${k}" spellcheck="false" autocomplete="off" aria-label="Код з ${pt.f}" placeholder="Встав сюди код з ${pt.f}"></textarea><ul class="res2" data-r="${k}" aria-live="polite"></ul></div>`).join('')}
+<div class="acts2"><button class="btn" type="button" id="bCheck">Перевірити код</button></div></div>
+<div class="hbox${hintLvl?' on':''}" id="hbox"><div class="bot">${robot('think')}</div><div class="bub" id="bub">${hintHTML(i,hintLvl)}</div></div>
+<div id="hdiff">${hintLvl>=HN(i)?diffHTML(D[i]):''}</div>
+<div class="done-note${ok?' on':''}" id="dn"><div class="bot">${robot('happy')}</div><span>Є! Місію зараховано.</span></div>
+<div class="acts2"><button class="btn pri" type="button" id="bDone"${ok||S.sub[i]?'':' disabled'}>${ok?(S.done.length>=N&&i===N-1?'До тесту':'Далі'):'Готово'}</button><button class="btn hint" type="button" id="bHint"${hintLvl>=HN(i)||remain(i,hintLvl)>0?' disabled':''}>${hintLbl(i,hintLvl)}</button>${i>0?'<button class="btn ghost" type="button" id="bPrev">Назад</button>':''}${ok?'<button class="btn ghost" type="button" id="bUndo">Скасувати позначку</button>':''}</div>
+<p class="gate" id="gate"${ok||S.sub[i]?' hidden':''}>«Готово» відкриється, коли код пройде перевірку.</p>
+<p class="hcost" id="hcost">${ok||hintLvl>=HN(i)?'':HCOST}</p>`;
+ const cs=codesOf(i),dr=Array.isArray(S.draft[i])?S.draft[i]:null;mc.querySelectorAll('.pcode').forEach(ta=>{ta.value=(dr||cs)[+ta.dataset.p]||'';});
+ if(!dr&&cs.some(c=>c&&c.trim()))checkParts(i,cs).forEach((x,k)=>{mc.querySelector(`.res2[data-r="${k}"]`).innerHTML=partRes(x);});}
+/* карта «Твоя соцмережа вже вміє» */
+const passed=()=>!!(S.test&&S.test.best!=null&&S.test.best>=5);
+const MAPN=[{t:'Профілі людей',old:2},{t:'Стрічка зі сторінками',old:3},
+ {t:'Таблиця лайків',m:0},{t:'Лічильник під постом',m:1},{t:'Поставити й прибрати',m:2},{t:'Кнопка працює',m:3},{t:'Моє сердечко',m:4},{t:'Лайки в профілі',m:5},
+ {t:'Знання перевірено',q:1},{t:'Топ-3 поста',sec:1}];
+const mapOn=n=>n.old?true:n.m!==undefined?S.done.includes(n.m):n.q?passed():!!S.up.done;
+let mapLit=null;
+function drawMap(){const on=MAPN.map(mapOn),nx=on.indexOf(false),cnt=on.filter(Boolean).length;
+ $('#smap').innerHTML=`<div class="smaph"><b>Твоя соцмережа вже вміє</b><span>${cnt} з ${MAPN.length}</span></div><ol class="snodes">${MAPN.map((n,k)=>{
+  const hid=n.sec&&!on[k]&&!passed(),cls=on[k]?'on':k===nx?'nx':'off';
+  return `<li class="${cls}${n.sec?' sec':''}${mapLit&&on[k]&&!mapLit[k]?' lit':''}"><span class="st">${on[k]?'✓':hid?LOCK:k+1}</span><span>${hid?'Секретний апгрейд':n.t}${n.old?` <small>урок ${n.old}</small>`:''}</span></li>`;}).join('')}</ol>`;
+ mapLit=on;const ol=$('#smap .snodes'),cur=ol.querySelector('.nx');if(cur&&ol.scrollWidth>ol.clientWidth)ol.scrollLeft=Math.max(0,cur.getBoundingClientRect().left-ol.getBoundingClientRect().left+ol.scrollLeft-24);}
+function drawProg(){const k=S.done.length;$('#progTxt').textContent=k+' з '+N;$('#progBar').innerHTML=M.map((_,i)=>`<i class="${S.done.includes(i)?'on':''}"></i>`).join('');
+ const open=k>=N;document.querySelectorAll('.lock:not(#upgrade)').forEach(l=>l.classList.toggle('closed',!open));
+ document.querySelectorAll('.lockleft').forEach(p=>p.textContent=`Відкриється після всіх ${N} місій. Залишилось: ${N-k}.`);drawMap();}
+function go(i){S.cur=Math.max(0,Math.min(N-1,i));save();drawRail();drawCard();}
+/* код зберігається під час набору: можна піти в іншу місію й повернутись */
+mc.addEventListener('input',e=>{if(!e.target.classList.contains('pcode'))return;S.draft[S.cur]=[...mc.querySelectorAll('.pcode')].map(x=>x.value);save();});
+/* позиція за версткою, без transform: інакше анімація появи зсуває ціль під шапку */
+const scr=el=>{let y=0;for(let x=el;x;x=x.offsetParent)y+=x.offsetTop;const h=document.querySelector('header.top').offsetHeight;scrollTo({top:Math.max(0,y-(el.classList.contains('band')?h:h+14)),behavior:RM?'auto':'smooth'});};
+/* після переходу показати початок картки, а не середину */
+function goTop(i){go(i);const y=mc.getBoundingClientRect().top;if(y<0||y>innerHeight*.7)scr(mc);}
+const toQuiz=()=>scr($('#quiz'));
+rail.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)goTop(+b.dataset.m);});
+mc.addEventListener('click',e=>{
+ const cpb=e.target.closest('[data-cp]');if(cpb){const [a,b]=cpb.dataset.cp.split('-').map(Number);copyTxt(STY[a][b].c,cpb);return;}
+ const id=e.target.closest('button')?.id;if(!id)return;const i=S.cur;
+ if(id==='bHint'){const n=HN(i);if(hintLvl>=n||remain(i,hintLvl)>0)return;hintLvl++;if(!S.done.includes(i)){S.hint[i]=Math.max(S.hint[i]||0,hintLvl);save();}
+  $('#hbox').classList.add('on');$('#bub').innerHTML=hintHTML(i,hintLvl);
+  if(hintLvl>=n)$('#hdiff').innerHTML=diffHTML(D[i]);
+  const hb=$('#bHint');hb.textContent=hintLbl(i,hintLvl);hb.disabled=hintLvl>=n||remain(i,hintLvl)>0;if(hintLvl>=n)$('#hcost').innerHTML='';}
+ if(id==='bCheck'){const tas=[...mc.querySelectorAll('.pcode')],codes=tas.map(ta=>ta.value);S.code[i]=codes;delete S.draft[i];
+  if(codes.every(c=>!c.trim())){mc.querySelector('.res2[data-r="0"]').innerHTML=partRes({short:1,r:[{l:'Спершу встав свій код',ok:false}]});save();return;}
+  const res=checkParts(i,codes),all=res.every(x=>!x.short&&x.r.every(y=>y.ok));
+  res.forEach((x,k)=>{mc.querySelector(`.res2[data-r="${k}"]`).innerHTML=partRes(x);const part=tas[k].closest('.part');part.classList.remove('shake');if(x.short||!x.r.every(y=>y.ok)){void part.offsetWidth;part.classList.add('shake');}});
+  S.sub[i]=all;if(!S.done.includes(i)){S.tries[i]=(S.tries[i]||0)+1;if(all&&S.tries[i]===1)S.first[i]=true;}save();
+  const d=$('#bDone');
+  if(!d){}else if(all){if(d.disabled){d.disabled=false;$('#gate').hidden=true;RM||d.animate([{transform:'scale(.9)'},{transform:'scale(1.06)'},{transform:'none'}],{duration:500,easing:'cubic-bezier(.34,1.56,.64,1)'});}}
+  else{if(!S.done.includes(i)){d.disabled=true;$('#gate').hidden=false;}}}
+ if(id==='bDone'){if(S.done.includes(i)){if(S.done.length>=N&&i===N-1)toQuiz();else goTop(nextOpen(i));return;}
+  S.done.push(i);save();drawRail();drawProg();$('#hbox').classList.remove('on');$('#hdiff').innerHTML='';$('#hcost').innerHTML='';$('#gate').hidden=true;$('#dn').classList.add('on');
+  const b=$('#bDone');b.textContent=S.done.length>=N?'До тесту':'Наступна місія';b.id='bNext';
+  if(S.done.length>=N)$('#dn span').textContent='Усі місії пройдено! Тест і домашка відкрились.';}
+ if(id==='bNext'){if(S.done.length>=N)toQuiz();else goTop(nextOpen(i));}
+ if(id==='bPrev')goTop(i-1);
+ if(id==='bGo')goTop(firstTodo());
+ if(id==='bDiff'){const on=$('#diff').classList.toggle('after');e.target.closest('button').textContent=on?'Показати як було':'Показати зміни';e.target.closest('button').setAttribute('aria-pressed',on);}
+ if(id==='bUndo'){S.done=S.done.filter(x=>x!==i);save();drawRail();drawCard();drawProg();}});
+setInterval(()=>{const b=$('#bHint'),i=S.cur;if(!b||S.done.includes(i)||hintLvl>=HN(i))return;const w=remain(i,hintLvl);b.textContent=hintLbl(i,hintLvl);if(b.disabled!==(w>0))b.disabled=w>0;},1000);
+function nextOpen(i){for(let k=1;k<=N;k++){const j=(i+k)%N;if(!S.done.includes(j))return j;}return Math.min(i+1,N-1);}
+drawRail();drawCard();drawProg();
+
+/* errors */
+const E=[
+ ['Зникли всі пости','Ти запустив сам файл <code>db_scripts.py</code>. Унизу в ньому є код, який очищає базу. Поверни тестові пости: <code>python seed_feed.py</code>. Далі запускай тільки <code>main.py</code>, а функції перевіряй через <code>proba.py</code>.'],
+ ['no such table: likes','Таблиці ще немає. Перевір, що <code>CREATE TABLE</code> стоїть до <code>close_db()</code>, що <code>create_tables()</code> викликається в <code>main.py</code> під <code>app = Flask(__name__)</code>, і перезапусти сайт.'],
+ ['near "(": syntax error','Перед маленьким запитом у дужках немає коми. Для бази це ще одна колонка, а колонки розділяють комами.'],
+ ['♥ є, а числа немає','Шаблон не отримав <code>likes_count</code>. У стрічці: перевір назву після <code>AS</code> і чи немає в <code>db_scripts.py</code> <b>двох</b> функцій <code>get_feed</code>. Python бере останню, тому зміни в першій не працюють. У профілі до місії 6 так і має бути.'],
+ ['Під усіма постами однакове число','Маленький запит рахує всі лайки одразу. Умова має порівнювати <b>дві різні</b> таблиці: <code>likes.post_id</code> і <code>posts.post_id</code>, з назвами таблиць.'],
+ ['Method Not Allowed','Маршрут лайка приймає тільки <code>POST</code>. У формі забули <code>method="POST"</code>, або адресу відкрили вручну. Лайк ставить лише кнопка.'],
+ ['Клікаю, а число не змінюється','Запит виконався, але не зберігся. Для <code>INSERT</code> і <code>DELETE</code> бери нашу <code>execute(...)</code>, а не <code>cursor.execute(...)</code>.'],
+ ['Зафарбовані не ті сердечка або зникли пости','Числа в списку стоять не в тому порядку. Йди по запиту зверху вниз і випиши, про що кожен знак питання: у такому ж порядку має бути список. Пише <code>Incorrect number of bindings</code>? Тоді чисел більше або менше, ніж знаків.']];
+$('#errs').innerHTML=E.map((x,i)=>`<details class="err rvi" style="--i:${i}"><summary>${x[0]}</summary><div class="fix"><p><b>Як виправити.</b> ${x[1]}</p></div></details>`).join('');
+
+/* quiz */
+/* quiz: банк питань, у кожній спробі по одному з кожної місії; рахується перша відповідь */
+const QB=[
+ {m:0,q:'Навіщо для лайків окрема таблиця, а не число в <code>posts</code>?',o:['Щоб знати, хто саме лайкнув','Щоб сайт працював швидше','Бо в posts більше немає місця'],a:0,w:'Число каже лише «скільки». А нам треба знати, хто лайкнув: щоб не дати двічі й зафарбувати своє сердечко.',r:'Так. Один рядок таблиці — це «ця людина лайкнула цей пост».'},
+ {m:0,q:'Що забороняє <code>UNIQUE (user_id, post_id)</code>?',o:['Одній людині лайкнути той самий пост двічі','Одній людині лайкнути два різні пости','Двом людям лайкнути той самий пост'],a:0,w:'Правило стоїть на парі. Повторитися не може саме пара «ця людина + цей пост», а окремо кожен номер може.',r:'Так. Не повторюється саме пара.'},
+ {m:0,q:'Видалили пост, на якому було 20 лайків. Що з ними буде завдяки <code>ON DELETE CASCADE</code>?',o:['Зникнуть разом з постом','Лишаться в таблиці назавжди','Перейдуть до наступного поста'],a:0,w:'CASCADE означає «далі по ланцюжку»: видаляється пост, а за ним усе, що на нього посилається.',r:'Так. База прибирає за собою сама.'},
+ {m:1,q:'Що робить <code>AS likes_count</code> після маленького запиту?',o:['Дає новій колонці ім\'я','Створює нову таблицю','Сортує пости за лайками'],a:0,w:'AS нічого не створює в базі. Це ім\'я колонки в результаті, за яким її знайде шаблон.',r:'Так. Тепер у шаблоні працює <code>post[\'likes_count\']</code>.'},
+ {m:1,q:'Під усіма постами однакове число лайків. Де шукати помилку?',o:['В умові <code>WHERE</code> маленького запиту','У класах Bootstrap','У <code>session</code>'],a:0,w:'Маленький запит має рахувати лайки лише цього поста. Якщо умова не прив\'язана до <code>posts.post_id</code>, він рахує всі.',r:'Так. Без <code>likes.post_id = posts.post_id</code> рахуються всі лайки сайту.'},
+ {m:1,q:'Що означає <code>♥ 0</code>, якщо в таблиці <code>likes</code> немає жодного рядка про цей пост?',o:['Усе гаразд: COUNT порахував нуль','Помилка в запиті','Пост видалено'],a:0,w:'COUNT рахує рядки. Немає рядків, значить нуль, і це нормальна відповідь.',r:'Так. Нуль рядків — нуль лайків.'},
+ {m:2,q:'У <code>toggle_like</code> запит знайшов рядок з цією людиною і цим постом. Що далі?',o:['Видалити цей рядок','Додати ще один','Нічого не робити'],a:0,w:'Рядок знайшовся, отже лайк уже стоїть. Другий клік має його прибрати.',r:'Так. Лайк уже є, тож клік його прибирає.'},
+ {m:2,q:'Що буде, якщо написати <code>DELETE FROM likes WHERE post_id = ?</code> без людини?',o:['Зникнуть лайки всіх людей на цьому пості','Зникне тільки мій лайк','Зникне сам пост'],a:0,w:'Умова тільки про пост, тому підходять рядки всіх, хто його лайкнув.',r:'Так. Тому умов дві: і людина, і пост.'},
+ {m:2,q:'Чому для <code>INSERT</code> беремо нашу <code>execute()</code>, а не <code>cursor.execute()</code>?',o:['Вона ще й зберігає зміни','Вона коротша','cursor.execute не вміє INSERT'],a:0,w:'<code>cursor.execute</code> виконає INSERT, але без <code>commit</code> база забуде його, щойно закриється.',r:'Так. Усередині неї є <code>conn.commit()</code>.'},
+ {m:3,q:'Чому лайк — це форма з <code>POST</code>, а не посилання?',o:['Бо він змінює дані в базі','Бо посилання не бувають червоними','Бо форма працює швидше'],a:0,w:'Посилання (GET) тільки показують. Усе, що змінює базу, роблять через POST, щоб не спрацювало випадково.',r:'Так. GET дивиться, POST змінює.'},
+ {m:3,q:'Гість без входу натиснув ♥. Що зробить маршрут?',o:['Відправить його на сторінку входу','Поставить лайк від імені адміна','Видалить пост'],a:0,w:'Лайк має бути від когось. У гостя немає <code>user_id</code> у сесії, тож записати нема кого.',r:'Так. Немає user_id — немає лайка.'},
+ {m:3,q:'Що лежить у <code>request.referrer</code>?',o:['Адреса сторінки, де натиснули кнопку','Логін того, хто натиснув','Номер поста'],a:0,w:'Хто натиснув, знає <code>session</code>. Номер поста приходить в адресі. А referrer — це «звідки прийшли».',r:'Так. Завдяки цьому повертаємо людину туди, де вона була.'},
+ {m:4,q:'Що поверне <code>EXISTS (SELECT 1 FROM likes WHERE ...)</code>, якщо таких рядків п\'ять?',o:['1','5','Усі п\'ять рядків'],a:0,w:'EXISTS не рахує. Він відповідає лише «є» (1) або «немає» (0). Рахує COUNT.',r:'Так. Є хоч один — відповідь 1.'},
+ {m:4,q:'У запиті знаки питання стоять так: <code>user_id = ?</code>, <code>LIMIT ?</code>, <code>OFFSET ?</code>. Який список правильний?',o:['<code>[me, 5, offset]</code>','<code>[5, offset, me]</code>','<code>[offset, me, 5]</code>'],a:0,w:'Значення підставляються по черзі, зверху вниз. Перший знак питання про людину.',r:'Так. Порядок у списку такий самий, як у запиті.'},
+ {m:4,q:'Боря лайкнув пост. Ти відкрив стрічку. Яким буде твоє сердечко?',o:['Контурним, але число більше на 1','Закрашеним','Його не буде зовсім'],a:0,w:'Число рахує всіх, а колір залежить тільки від <b>твого</b> лайка.',r:'Так. Число спільне, колір у кожного свій.'},
+ {m:5,q:'Лайки з\'явилися в профілі, але <code>about.html</code> ти не міняв. Чому так вийшло?',o:['Картка — це макрос, він один на весь сайт','Flask копіює кнопки сам','Профіль і стрічка — це один шаблон'],a:0,w:'Обидві сторінки викликають <code>post_card</code>. Кнопку додали в макрос, тож вона є всюди, де його викликають.',r:'Так. Макрос з уроку 3 окупився.'},
+ {m:5,q:'Що робить <code>#post-12</code> в кінці адреси?',o:['Прокручує до елемента з <code>id="post-12"</code>','Відкриває сторінку поста 12','Ставить лайк посту 12'],a:0,w:'Усе після # читає браузер, а не Flask. Він шукає на сторінці елемент з таким id.',r:'Так. Тому сторінка не стрибає вгору.'},
+ {m:5,q:'Гість відкриває чужий профіль. Чому <code>session.get(\'user_id\')</code> краще, ніж <code>session[\'user_id\']</code>?',o:['Поверне None замість помилки','Працює швидше','Сам відправить гостя на вхід'],a:0,w:'У гостя в сесії немає user_id. Квадратні дужки впадуть з помилкою, а <code>get</code> спокійно поверне None.',r:'Так. Гість побачить числа, а сердечка будуть контурні.'}];
+const TN=6,PASS=5;
+const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a;};
+function newTest(prev){const set=[];for(let m=0;m<TN;m++){let ids=QB.map((q,k)=>q.m===m?k:-1).filter(k=>k>=0);
+  if(prev&&ids.length>1)ids=ids.filter(k=>!prev.set.includes(k));set.push(ids[Math.floor(Math.random()*ids.length)]);}
+ return {att:(prev?prev.att:0)+1,best:prev?prev.best:null,set,ord:set.map(k=>shuf(QB[k].o.map((_,j)=>j))),ans:[],pos:0,started:false};}
+const tOK=x=>x&&Array.isArray(x.set)&&x.set.length===TN&&x.set.every((k,m)=>QB[k]&&QB[k].m===m)&&Array.isArray(x.ord)&&x.ord.length===TN&&Array.isArray(x.ans)&&Number.isInteger(x.pos);
+if(!tOK(S.test)){const b=S.test&&Number.isInteger(S.test.best)?S.test.best:null;S.test=newTest(null);S.test.best=b;}
+const T=()=>S.test;
+function scoreOf(x){return x.ans.filter((v,n)=>v===QB[x.set[n]].a).length;}
+/* картка досягнень */
+const escT=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function achList(){const x=T(),hints=Object.values(S.hint).reduce((a,b)=>a+(+b||0),0);
+ return [['∅','Без жодної підказки',hints===0],['{ }','Код з першого разу',M.every((_,i)=>S.first[i])],['1×','Тест з першої спроби',!!S.p1],
+  ['6/6','Ідеальний тест',x.best===TN],['♥','Роздав 5 лайків у макеті',!!S.end],['↑','Апгрейд встановлено',!!S.up.done]];}
+function achHTML(){const x=T(),a=achList(),hints=Object.values(S.hint).reduce((s,b)=>s+(+b||0),0),got=a.filter(b=>b[2]).length;
+ return `<label class="cname">Твоє ім'я на картці <input id="cName" maxlength="24" autocomplete="off" value="${escT(S.name||'')}" placeholder="Напиши ім'я"></label>
+<div class="ach" id="ach"><div class="bot">${robot('happy')}</div><span class="pill">Flask-курс · Урок 4</span>
+<p class="achname" id="achName">${escT(S.name||'Розробник')}</p><p class="achtitle">Урок 4 пройдено: лайки</p>
+<div class="achstats"><div><b>6/6</b><span>місій</span></div><div><b>${x.best} з ${TN}</b><span>тест</span></div><div><b>${hints}</b><span>підказок</span></div><div><b>${got} з ${a.length}</b><span>значків</span></div></div>
+<div class="badges">${a.map(([g,t,on])=>`<div class="badge${on?'':' off'}"><span class="g">${g}</span><span>${t}</span></div>`).join('')}</div>
+<div class="achfoot"><span>${new Date().toLocaleDateString('uk-UA')}</span><span>${got<a.length?'Ще можна отримати: '+(a.length-got):'Зібрано все'}</span></div></div>
+<p class="tmeta">Зроби скріншот картки й кинь у чат класу.</p>`;}
+$('#qs').addEventListener('input',e=>{if(e.target.id!=='cName')return;S.name=e.target.value.slice(0,24);save();$('#achName').textContent=S.name||'Розробник';});
+function drawQuiz(){const x=T(),box=$('#qs');$('#score').innerHTML='';
+ if(!x.started){box.innerHTML=`<div class="card q tcard"><p class="qt">${x.att>1?`Спроба ${x.att}. Нові питання, інший порядок відповідей.`:'Готовий?'}</p><p class="mut" style="margin:0">По одному питанню з кожної місії. Обирай уважно: другої спроби на питання немає. Щоб пройти, треба ${PASS} з ${TN}.</p>${x.best!=null?`<p class="tmeta">Найкращий результат: ${x.best} з ${TN}</p>`:''}<div class="acts2"><button class="btn pri" type="button" id="tStart">Почати тест</button></div></div>`;return;}
+ if(x.pos>=TN){const s=scoreOf(x),ok=s>=PASS,was=!ok&&passed(),bad=x.set.map((k,n)=>x.ans[n]===QB[k].a?-1:QB[k].m).filter(m=>m>=0);
+  box.innerHTML=`<div class="card q tcard tq"><div class="tres"><div class="bot">${robot(ok?'happy':'think')}</div><div><p class="tbig">${s} з ${TN}</p><p class="tsub">${ok?(s===TN?'Ідеально! Відкрився секретний апгрейд.':'Тест пройдено. Відкрився секретний апгрейд.'):was?`Цього разу менше, але тест уже зараховано: найкраще ${x.best} з ${TN}. Апгрейд і картка лишаються.`:`Поки не пройдено: треба ${PASS} з ${TN}. Повтори місії нижче й спробуй ще.`}</p></div></div>
+${bad.length?`<p class="qt" style="margin:16px 0 0">Що повторити</p><ul class="tlist">${[...new Set(bad)].map(m=>`<li><span>Місія ${m+1}: ${M[m].t}</span><button class="btn ghost" type="button" data-go="${m}">Відкрити</button></li>`).join('')}</ul>`:''}
+<p class="tmeta">Спроба ${x.att}${x.best!=null?` · найкраще ${x.best} з ${TN}`:''}</p>
+${ok||was?achHTML():''}
+<div class="acts2">${ok||was?'<a class="btn pri" href="#upgrade">До секретного апгрейду</a>':''}<button class="btn${ok||was?' ghost':' pri'}" type="button" id="tAgain">Пройти ще раз</button></div></div>`;return;}
+ const cur=x.pos,k=x.set[cur],q=QB[k],v=x.ans[cur],ansd=v!==undefined;
+ box.innerHTML=`<div class="card q tcard tq"><div class="ttop"><span>Питання ${cur+1} з ${TN}</span><div class="tbar"><i style="width:${(x.ans.length/TN)*100}%"></i></div></div>
+<p class="qt">${q.q}</p><div class="opts">${x.ord[cur].map(j=>`<button type="button" class="opt${ansd?(j===q.a?' right':j===v?' wrong':' dim'):''}" data-to="${j}"${ansd?' disabled':''}>${q.o[j]}</button>`).join('')}</div>
+<p class="fb ${ansd?(v===q.a?'ok':'no'):''}">${ansd?`<span class="ic2">${v===q.a?'✓':'✗'}</span><span>${v===q.a?q.r:q.w}</span>`:''}</p>
+${ansd?`<div class="acts2"><button class="btn pri" type="button" id="tNext">${cur+1<TN?'Далі':'Результат'}</button></div>`:''}</div>`;}
+$('#qs').addEventListener('click',e=>{const x=T(),b=e.target.closest('button');if(!b)return;
+ if(b.id==='tStart'){x.started=true;x.pos=0;save();drawQuiz();return;}
+ if(b.id==='tAgain'){S.test=newTest(x);S.test.started=true;save();drawQuiz();$('#quiz').scrollIntoView({behavior:RM?'auto':'smooth'});return;}
+ if(b.id==='tNext'){x.pos=Math.min(x.pos+1,TN);if(x.pos>=TN){x.best=Math.max(x.best??0,scoreOf(x));if(x.att===1&&scoreOf(x)>=PASS)S.p1=true;drawMap();drawUp();}save();drawQuiz();return;}
+ if(b.dataset.go!==undefined){go(+b.dataset.go);$('#missions').scrollIntoView({behavior:RM?'auto':'smooth'});return;}
+ if(b.dataset.to!==undefined&&x.ans[x.pos]===undefined&&x.pos===x.ans.length){x.ans.push(+b.dataset.to);save();drawQuiz();}});
+drawQuiz();
+
+
+/* секретний апгрейд: топ-3 */
+const USTY=[{n:'Блок у <code>index.html</code>, над заголовком «Стрічка»',c:`{% if top %}
+<h3 class="mt-4 mb-3">Топ-3 поста</h3>
+<div class="list-group mb-4">
+    {% for post in top %}
+    <a href="ПОСИЛАННЯ_НА_ПОСТ" class="list-group-item list-group-item-action d-flex align-items-center gap-3">
+        <span class="fs-4">{{ ['🥇', '🥈', '🥉'][loop.index0] }}</span>
+        <span class="flex-grow-1"><b>ЗАГОЛОВОК</b><br><small class="text-muted">АВТОР</small></span>
+        <span class="badge text-bg-danger">♥ КІЛЬКІСТЬ_ЛАЙКІВ</span>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}`,p:'<code>loop.index0</code> — номер кроку циклу, починаючи з 0. Він і вибирає медаль.'}];
+const topQ=c=>sqlText(c,'get_top_posts')||c;
+const UP={g:'Над стрічкою покажи три найпопулярніші пости сайту: з медалями й числом лайків.',f:['db_scripts.py','main.py','templates/index.html'],
+ s:['У <code>db_scripts.py</code> напиши функцію <code>get_top_posts()</code>. Запит схожий на <code>get_feed</code>, але без сторінок: потрібні заголовок, автор і <code>likes_count</code>.','Відсортуй за кількістю лайків, найбільші зверху, і візьми тільки три.','В <code>index()</code> поклади результат у змінну <code>top</code> і передай у шаблон. На другій сторінці стрічки топ не потрібен: там передай порожній список.','У <code>index.html</code> встав готовий блок нижче й заміни слова ВЕЛИКИМИ.'],
+ c:'Над стрічкою три пости, у першого найбільше лайків. Лайкни інший пост кілька разів з різних акаунтів, і порядок зміниться. На <code>/?page=2</code> топу немає.',
+ h:['Сортувати можна й за колонкою, яку ти сам назвав через <code>AS</code>: пиши її ім\'я в <code>ORDER BY</code>.','Порожній список на інших сторінках: згадай <code>if … else</code> в один рядок. Умова про <code>page</code>.'],
+ k:[['Функція get_top_posts',/def\s+get_top_posts\s*\(/],['Рахує лайки кожного поста',c=>{const q=topQ(c);return /COUNT\s*\(/i.test(q)&&/\blikes\b/i.test(q)&&(corr(q,q)||/likes(?:\s+\w+)?\s+USING\s*\(\s*post_id/i.test(q)||/posts(?:\s+(?:AS\s+)?\w+)?\s+USING\s*\(\s*post_id/i.test(q));}],
+  ['Найбільше лайків зверху',c=>{const q=topQ(c);const m=/ORDER\s+BY\s+([\s\S]*?)\s+DESC/i.exec(q);return !!m&&!/,|\bASC\b/i.test(m[1].replace(/\([^()]*\)/g,''))&&/likes_count|COUNT\s*\(|likes|top|cnt|total|\bn\b/i.test(m[1]);}],
+  ['Береться рівно три пости',c=>{if(/\[\s*0?\s*:\s*3\s*\]|fetchmany\s*\(\s*3\s*\)/.test(c))return true;const r=sqlRun(c,'get_top_posts',{});const m=/LIMIT\s+(\?|:\w+|\d+)/i.exec(r?r.q:topQ(c));if(!m)return false;if(/^\d/.test(m[1]))return +m[1]===3;if(!r||(r.a&&r.a.row))return /\b3\b/.test(c);const b=binds(r.q,r.a);const l=b&&b.r.find(x=>x[0]==='lim');return !!l&&l[1]===3;}],
+  ['Дістається заголовок поста',c=>/posts\.\*|\*\s*,|\bp\.\*|\btitle\b/i.test(topQ(c))],['Функція повертає пости',/return\s+\S+/]]};
+let upHint=0;
+function drawUp(){const open=passed();if(S.up.code&&S.up.code.trim()){const ok2=upRun(S.up.code).every(x=>x.ok);if(ok2!==!!S.up.done){S.up.done=ok2;save();drawMap();}}$('#upgrade').classList.toggle('closed',!open);const c=$('#upcard'),ok=!!S.up.done;
+ c.innerHTML=`<div class="mhead"><span class="pill" style="background:var(--pink)">Бонус</span>${ok?'<span class="pill" style="background:var(--mint)">Встановлено</span>':''}</div>
+<h3>Топ-3 поста</h3><p class="goal">${UP.g}</p>
+<div class="files">${UP.f.map(f=>`<span class="file">${f}</span>`).join('')}</div>
+<ol class="steps">${UP.s.map(x=>`<li>${x}</li>`).join('')}</ol>
+${styBox(USTY,'u')}
+<div class="check"><b>Як перевірити.</b> ${UP.c}</div>
+<div class="sub"><div class="minih"><b>Здай код</b><span>Встав з db_scripts.py свою функцію get_top_posts.</span></div>
+<textarea id="uCode" spellcheck="false" autocomplete="off" aria-label="Твій код" placeholder="Встав сюди свій код"></textarea>
+<div class="acts2"><button class="btn" type="button" id="uCheck">Перевірити код</button><button class="btn hint" type="button" id="uHint"${upHint>=UP.h.length?' disabled':''}>${upHint>=UP.h.length?'Підказок більше немає':`Підказка ${upHint+1} з ${UP.h.length}`}</button></div><ul class="res2" id="uRes" aria-live="polite"></ul></div>
+<div class="hbox${upHint?' on':''}" id="uHbox"><div class="bot">${robot('think')}</div><div class="bub">${UP.h.slice(0,upHint).map(x=>`<p>${x}</p>`).join('')}</div></div>
+<div class="done-note${ok?' on':''}" id="uDn"><div class="bot">${robot('happy')}</div><span>Апгрейд встановлено! На твоїй картці новий значок.</span></div>
+<p class="hcost">У бонусі підказки без таймера.</p>`;
+ $('#uCode').value=S.up.draft??S.up.code??'';if(S.up.code&&S.up.draft==null)$('#uRes').innerHTML=resHTML(upRun(S.up.code));}
+function upRun(code){code=clean(code);return UP.k.map(([l,re])=>({l,ok:typeof re==='function'?re(code):re.test(code)}));}
+$('#upcard').addEventListener('input',e=>{if(e.target.id==='uCode'){S.up.draft=e.target.value;save();}});
+$('#upcard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.cp){copyTxt(USTY[+b.dataset.cp.split('-')[1]].c,b);return;}
+ if(b.id==='uHint'){upHint=Math.min(upHint+1,UP.h.length);drawUp();return;}
+ if(b.id==='uCheck'){const code=$('#uCode').value;S.up.code=code;delete S.up.draft;
+  if(code.trim().length<30){$('#uRes').innerHTML='<li class="n"><span class="ic2">✗</span><span>Тут замало коду. Встав усю функцію.</span></li>';save();return;}
+  const r=upRun(code),all=r.every(x=>x.ok);$('#uRes').innerHTML=resHTML(r);
+  const was=!!S.up.done;S.up.done=all;save();$('#uDn').classList.toggle('on',all);if(was!==all){drawMap();drawQuiz();drawUp();}}});
+const TPS=[{t:'Топ-3 ігри на вихідні',h:5},{t:'Гра на Pygame',h:4},{t:'HTML за вечір',h:3},{t:'Мій сетап',h:2}];
+function tpDraw(){$('#tpB').innerHTML=TPS.map((x,i)=>`<button type="button" data-n="${i}">+1 ♥ ${x.t}</button>`).join('');
+ $('#tpL').innerHTML=TPS.map((x,i)=>({...x,i})).sort((a,b)=>b.h-a.h||a.i-b.i).slice(0,3).map((x,k)=>`<li><span aria-hidden="true">${['🥇','🥈','🥉'][k]}</span><span>${x.t}</span><span class="fcat" style="background:#D7264F">♥ ${x.h}</span></li>`).join('');}
+$('#tpB').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n;TPS[n].h++;tpDraw();$(`#tpB [data-n="${n}"]`).focus({preventScroll:true});});tpDraw();
+drawUp();
+
+/* пісочниця: таблиця likes */
+const LU=[[1,'Оля','#FF8AD8'],[2,'Боря','#6FE3B5'],[3,'Віка','#FFE45C']],LP=[[11,'Гра на Pygame'],[12,'HTML за вечір'],[13,'Мій сетап']];
+let lu=1,lrows=[[2,11],[3,11],[2,12]],lnew=null;
+function lpDraw(sql){$('#lpU').innerHTML=LU.map(([i,n,c])=>`<button type="button" data-lu="${i}" aria-pressed="${i===lu}" class="${i===lu?'on':''}"><span class="av xs" style="background:${c}">${n[0]}</span>${n}</button>`).join('');
+ $('#lpP').innerHTML=LP.map(([i,t])=>{const on=lrows.some(r=>r[0]===lu&&r[1]===i);return `<div class="lprow"><span>${t} <small class="mut">№ ${i}</small></span><button type="button" class="hb${on?' on':''}" data-lp="${i}" aria-pressed="${on}" aria-label="Лайк: ${t}">♥ <b>${lrows.filter(r=>r[1]===i).length}</b></button></div>`;}).join('');
+ $('#lpT').innerHTML=`<thead><tr><th>user_id</th><th>post_id</th></tr></thead><tbody>${lrows.map(r=>`<tr class="${lnew===r?'new':''}"><td>${r[0]} <small>${LU.find(u=>u[0]===r[0])[1]}</small></td><td>${r[1]}</td></tr>`).join('')||'<tr><td colspan="2" class="mut">порожньо</td></tr>'}</tbody>`;
+ if(sql)$('#lpSql').textContent=sql;}
+$('#lpU').addEventListener('click',e=>{const b=e.target.closest('[data-lu]');if(!b)return;lu=+b.dataset.lu;lnew=null;lpDraw('Тепер клікає '+LU.find(u=>u[0]===lu)[1]+'. Числа ті самі, а зафарбовані інші.');$(`#lpU [data-lu="${lu}"]`).focus({preventScroll:true});});
+$('#lpP').addEventListener('click',e=>{const b=e.target.closest('[data-lp]');if(!b)return;const p=+b.dataset.lp,had=lrows.find(r=>r[0]===lu&&r[1]===p);
+ if(had){lrows=lrows.filter(r=>r!==had);lnew=null;}else{lnew=[lu,p];lrows.push(lnew);}
+ lpDraw(had?`DELETE: рядок (${lu}, ${p}) прибрано`:`INSERT: додано рядок (${lu}, ${p})`);$(`#lpP [data-lp="${p}"]`).focus({preventScroll:true});});
+lpDraw('Обери людину й натисни ♥');
+
+/* reveal once */
+const rvItems=document.querySelectorAll('.rv .rvi');
+if('IntersectionObserver' in window){const rvObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');rvObs.unobserve(e.target);}}),{rootMargin:'0px 0px -8% 0px'});rvItems.forEach(el=>rvObs.observe(el));}
+else rvItems.forEach(el=>el.classList.add('seen'));
+
+/* scroll progress */
+const sbar=$('#sbar');let sTick=false;
+function sUpd(){const h=document.documentElement.scrollHeight-innerHeight;sbar.style.transform=`scaleX(${h>0?Math.min(1,scrollY/h):0})`;sTick=false;}
+addEventListener('scroll',()=>{if(!sTick){sTick=true;requestAnimationFrame(sUpd);}},{passive:true});sUpd();
+}
+</script>
+</body>
+</html>
