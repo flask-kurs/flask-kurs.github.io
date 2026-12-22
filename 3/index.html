@@ -668,7 +668,10 @@ const EMPTY=(ic,txt,btn)=>`<div class="text-center text-muted border rounded-3 p
     <a href="/" class="btn btn-sm btn-outline-primary">На першу сторінку</a>`:''}
 </div>`;
 const STY=[
- null,
+ [{n:'Файл <code>proba.py</code>: показати стрічку в консолі',c:`from db_scripts import *
+
+for p in get_feed():
+    print(p['datetime'], p['name'], p['category_name'])`,p:'Запускай саме <code>proba.py</code>. У <code>db_scripts.py</code> нічого тимчасового дописувати не треба.'}],
  [{n:'Блок стрічки в <code>index.html</code>, під карткою «Вітаємо»',c:`<h3 class="mt-4 mb-3">Стрічка</h3>
 <div class="list-group mb-4">
     <div class="list-group-item">ЗАГОЛОВОК_ПОСТА</div>
@@ -706,7 +709,7 @@ function learnHTML(i){const x=LRN[i];return x?`<details class="learn" open><summ
 const hasPH=c=>/[А-ЯІЇЄҐ][А-ЯІЇЄҐ_']*[А-ЯІЇЄҐ]/.test(c);
 function styHTML(i){const y=STY[i];if(!y)return '';const any=y.some(b=>hasPH(b.c)),mix=any&&y.some(b=>!hasPH(b.c));
  const head=any?'Скопіюй і заміни <mark>СЛОВА_ВЕЛИКИМИ</mark> на дані з бази. Класи Bootstrap уже підібрані.':'Скопіюй і встав як є: замінювати нічого не треба. Класи Bootstrap уже підібрані.';
- return `<div class="sty"><div class="styh"><b>Готове оформлення</b><span>${head}</span></div>${y.map((b,j)=>`<div class="sblk"><div class="sbhd"><span>${b.n}</span><button class="btn sm cp" type="button" data-cp="${i}-${j}">Копіювати</button></div>${cbPH(b.c)}${b.p?`<p class="snote">${b.p}</p>`:''}${mix&&!hasPH(b.c)?'<p class="snote">Тут замінювати нічого не треба: вставляй як є.</p>':''}</div>`).join('')}</div>`;}
+ return `<div class="sty"><div class="styh"><b>${i?'Готове оформлення':'Готова перевірка'}</b><span>${i?head:'Це не частина сайту. Створи файл <code>proba.py</code> поруч з <code>main.py</code>, встав код і запусти. Потім файл можна видалити.'}</span></div>${y.map((b,j)=>`<div class="sblk"><div class="sbhd"><span>${b.n}</span><button class="btn sm cp" type="button" data-cp="${i}-${j}">Копіювати</button></div>${cbPH(b.c)}${b.p?`<p class="snote">${b.p}</p>`:''}${mix&&!hasPH(b.c)?'<p class="snote">Тут замінювати нічого не треба: вставляй як є.</p>':''}</div>`).join('')}</div>`;}
 function copyTxt(t,btn){const ok=()=>{btn.textContent='Скопійовано ✓';clearTimeout(btn._t);btn._t=setTimeout(()=>btn.textContent='Копіювати',1400);};
  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){}ta.remove();};
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();}
@@ -714,7 +717,7 @@ function copyTxt(t,btn){const ok=()=>{btn.textContent='Скопійовано �
 const M=[
  {t:'Пости всіх з бази',g:'Напиши функцію <code>get_feed()</code>, яка повертає пости <b>всіх</b> людей: з іменем і логіном автора та назвою категорії. Свіжі зверху.',f:['db_scripts.py'],
   s:['Знайди <code>get_user_posts</code> з минулого уроку. Стрічка схожа на неї, тільки без відбору за автором.','Назва категорії лежить у таблиці <code>categories</code>. Приєднай її так само, як уже приєднана <code>users</code>.','Візьми з неї поле <code>category_name</code>.','Відсортуй так, щоб найновіші пости були першими.'],
-  c:'Тимчасово допиши в кінці файлу <code>for p in get_feed(): print(p[\'datetime\'], p[\'name\'], p[\'category_name\'])</code> і запусти. Першим має бути найсвіжіший пост, у кожного є автор і категорія.',
+  c:'Запусти <code>proba.py</code> з блоку «Готова перевірка». Першим має бути найсвіжіший пост, у кожного є автор і категорія.',
   h:['Пости яких людей потрібні в стрічці? Усіх. Тож рядок з <code>WHERE</code> тут зайвий.','Шукай поле, яке є і в <code>posts</code>, і в <code>categories</code>. Воно закінчується на <code>_id</code>.']},
  {t:'Стрічка на головній',g:'Зроби так, щоб головна сторінка брала пости з <code>get_feed()</code> і показувала їх. Поки вистачить заголовків.',f:['main.py','templates/index.html'],
   s:['Знайди функцію <code>index()</code>: вона вже знає, хто увійшов.','Перед <code>render_template</code> візьми пости функцією з місії 1.','Передай їх у шаблон поруч з <code>user</code>.','У <code>index.html</code> під карткою «Вітаємо» виведи циклом заголовки постів. Оформлення бери з блоку «Готове оформлення» нижче.'],
